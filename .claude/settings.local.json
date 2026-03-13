@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__plugin_github_github__get_me",
+      "mcp__plugin_github_github__create_repository",
+      "Bash(npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir --import-alias \"@/*\" --use-npm --turbopack)",
+      "Read(//f/dev/**)",
+      "Bash(npx create-next-app@latest tastebook-temp --typescript --tailwind --eslint --app --src-dir --import-alias \"@/*\" --use-npm --turbopack)",
+      "Bash(cp -r tastebook-temp/* tastebook/)",
+      "Bash(cp tastebook-temp/.gitignore tastebook/)",
+      "Bash(cp tastebook-temp/.eslintrc.json tastebook/)",
+      "Bash(cp -r tastebook-temp/.next tastebook/)",
+      "Bash(ls tastebook-temp/.[!.]*)",
+      "Bash(xcopy /E /Y /Q \"tastebook-temp\\\\*\" \"tastebook\" \")",
+      "Bash(powershell -Command \"Copy-Item -Path ''F:/dev/tastebook-temp/*'' -Destination ''F:/dev/tastebook/'' -Recurse -Force\")",
+      "Bash(powershell -Command \"Copy-Item ''F:/dev/tastebook-temp/.gitignore'' ''F:/dev/tastebook/.gitignore'' -Force; Copy-Item ''F:/dev/tastebook-temp/.eslintrc.json'' ''F:/dev/tastebook/.eslintrc.json'' -Force -ErrorAction SilentlyContinue\")",
+      "Bash(cp F:/dev/tastebook-temp/.gitignore F:/dev/tastebook/.gitignore)",
+      "Bash(rm -rf F:/dev/tastebook-temp)",
+      "Bash(npx shadcn@latest init -d --style default --base-color neutral)",
+      "Bash(npx shadcn@latest init -d)",
+      "Bash(npx shadcn@latest add input label card badge dialog select textarea separator avatar dropdown-menu sheet tabs command popover -y)",
+      "Bash(npm install:*)",
+      "mcp__plugin_supabase_supabase__get_project_url",
+      "mcp__plugin_supabase_supabase__get_publishable_keys",
+      "mcp__plugin_supabase_supabase__list_projects",
+      "Bash(npx next:*)"
+    ]
+  }
+}
