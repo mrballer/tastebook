@@ -4,7 +4,9 @@ interface RatingDisplayProps {
   rating: number;
   emoji: string;
   max?: number;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
+  label?: string;
+  showValue?: boolean;
 }
 
 export function RatingDisplay({
@@ -12,27 +14,52 @@ export function RatingDisplay({
   emoji,
   max = 5,
   size = "md",
+  label,
+  showValue = false,
 }: RatingDisplayProps) {
-  const textSize = size === "sm" ? "text-sm" : "text-base";
+  const textSize =
+    size === "sm" ? "text-sm" : size === "md" ? "text-base" : "text-xl";
+
   return (
-    <span className={`inline-flex ${textSize}`}>
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={i < rating ? "opacity-100" : "opacity-20"}>
-          {emoji}
+    <div className="flex flex-col gap-0.5">
+      {label && (
+        <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          {label}
         </span>
-      ))}
-    </span>
+      )}
+      <div className="flex items-center gap-0.5">
+        <span className={`inline-flex ${textSize}`}>
+          {Array.from({ length: max }, (_, i) => (
+            <span
+              key={i}
+              className={i < rating ? "opacity-100" : "opacity-20"}
+            >
+              {emoji}
+            </span>
+          ))}
+        </span>
+        {showValue && (
+          <span className="ml-1.5 text-sm font-semibold text-foreground">
+            {rating}.0
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
 export function OverallRating({
   rating,
   size = "md",
+  showValue = true,
 }: {
   rating: number;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
+  showValue?: boolean;
 }) {
-  return <RatingDisplay rating={rating} emoji="⭐" size={size} />;
+  return (
+    <RatingDisplay rating={rating} emoji="⭐" size={size} showValue={showValue} />
+  );
 }
 
 export function SubRatings({
@@ -46,14 +73,14 @@ export function SubRatings({
   service: number;
   ambiance: number;
   price: number;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 }) {
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1">
-      <RatingDisplay rating={cuisine} emoji="🍽️" size={size} />
-      <RatingDisplay rating={service} emoji="🤝" size={size} />
-      <RatingDisplay rating={ambiance} emoji="🕯️" size={size} />
-      <RatingDisplay rating={price} emoji="💶" size={size} />
+    <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+      <RatingDisplay rating={cuisine} emoji="🍽️" size={size} label="Küche" />
+      <RatingDisplay rating={service} emoji="💁" size={size} label="Service" />
+      <RatingDisplay rating={ambiance} emoji="🕯️" size={size} label="Ambiente" />
+      <RatingDisplay rating={price} emoji="💶" size={size} label="Preis" />
     </div>
   );
 }

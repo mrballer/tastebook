@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { RestaurantCard } from "@/components/restaurant-card";
 import { SearchAndFilter } from "@/components/search-and-filter";
-import { BookOpen } from "lucide-react";
+import { BookOpen, UtensilsCrossed, Heart, Star } from "lucide-react";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -50,18 +50,30 @@ export default async function TastebookPage({ params, searchParams }: Props) {
   }
 
   // Apply filters
-  if (sp.rating) query = query.gte("rating_overall", Number(sp.rating));
-  if (sp.cuisine_rating) query = query.gte("rating_cuisine", Number(sp.cuisine_rating));
-  if (sp.service_rating) query = query.gte("rating_service", Number(sp.service_rating));
-  if (sp.ambiance_rating) query = query.gte("rating_ambiance", Number(sp.ambiance_rating));
-  if (sp.price_rating) query = query.gte("rating_price", Number(sp.price_rating));
-  if (sp.favorite === "true") query = query.eq("is_favorite", true);
-  if (sp.closed === "true") query = query.eq("is_closed", true);
-  if (sp.show_archived === "true") {
-    // Remove the archived_at filter - re-query without it
+  if (sp.rating) {
+    const ratings = sp.rating.split(",").map(Number).filter(Boolean);
+    if (ratings.length > 0) query = query.in("rating_overall", ratings);
   }
+  if (sp.favorite === "true") query = query.eq("is_favorite", true);
 
   const { data: restaurants } = await query;
+
+  // Client-side filter for cuisine/style (join table filtering not easily done via Supabase query)
+  let filtered = restaurants || [];
+  if (sp.cuisine) {
+    filtered = filtered.filter((r: any) =>
+      r.restaurant_cuisines?.some(
+        (rc: any) => rc.cuisine_categories?.name === sp.cuisine
+      )
+    );
+  }
+  if (sp.style) {
+    filtered = filtered.filter((r: any) =>
+      r.restaurant_styles?.some(
+        (rs: any) => rs.style_categories?.name === sp.style
+      )
+    );
+  }
 
   // Get available cuisines and styles for filters
   const { data: cuisines } = await supabase
@@ -73,14 +85,51 @@ export default async function TastebookPage({ params, searchParams }: Props) {
     .select("id, name")
     .order("name");
 
+  // KPIs based on filtered results
+  const filteredCount = filtered.length;
+  const filteredFavorites = filtered.filter((r: any) => r.is_favorite).length;
+  const filteredAvg =
+    filteredCount > 0
+      ? (
+          filtered.reduce((sum: number, r: any) => sum + r.rating_overall, 0) /
+          filteredCount
+        ).toFixed(1)
+      : "–";
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">{tastebook.title}</h1>
-        <p className="text-muted-foreground">
-          {profile.display_name}
-          {tastebook.description && ` — ${tastebook.description}`}
-        </p>
+      {/* Header with KPIs */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{tastebook.title}</h1>
+          <p className="mt-1 text-muted-foreground">
+            von {profile.display_name}
+            {tastebook.description && ` — ${tastebook.description}`}
+          </p>
+        </div>
+        <div className="flex gap-4 text-center">
+          <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 ring-1 ring-border/50">
+            <UtensilsCrossed className="h-4 w-4 text-[var(--gold)]" />
+            <div className="text-left">
+              <p className="text-lg font-bold leading-none">{filteredCount}</p>
+              <p className="text-[10px] text-muted-foreground">Restaurants</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 ring-1 ring-border/50">
+            <Heart className="h-4 w-4 text-red-400" />
+            <div className="text-left">
+              <p className="text-lg font-bold leading-none">{filteredFavorites}</p>
+              <p className="text-[10px] text-muted-foreground">Favoriten</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 ring-1 ring-border/50">
+            <Star className="h-4 w-4 text-[var(--gold)]" />
+            <div className="text-left">
+              <p className="text-lg font-bold leading-none">{filteredAvg}</p>
+              <p className="text-[10px] text-muted-foreground">ø Bewertung</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <SearchAndFilter
@@ -88,11 +137,12 @@ export default async function TastebookPage({ params, searchParams }: Props) {
         cuisines={cuisines || []}
         styles={styles || []}
         currentParams={sp}
+        restaurants={restaurants || []}
       />
 
-      {restaurants && restaurants.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {restaurants.map((r: any) => (
+      {filtered.length > 0 ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((r: any) => (
             <RestaurantCard
               key={r.id}
               id={r.id}
@@ -117,9 +167,9 @@ export default async function TastebookPage({ params, searchParams }: Props) {
         </div>
       ) : (
         <div className="py-20 text-center">
-          <BookOpen className="mx-auto h-12 w-12 text-muted-foreground/50" />
+          <BookOpen className="mx-auto h-12 w-12 text-muted-foreground/30" />
           <p className="mt-4 text-muted-foreground">
-            Noch keine Restaurants vorhanden.
+            Keine Restaurants gefunden.
           </p>
         </div>
       )}

@@ -1,24 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { signup } from "./actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function SignupPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [slug, setSlug] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const router = useRouter();
-  const supabase = createClient();
 
   function generateSlug(name: string) {
     return name
@@ -29,52 +23,16 @@ export default function SignupPage() {
       .trim();
   }
 
-  async function checkSlug(s: string): Promise<boolean> {
-    const { data } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("slug", s)
-      .single();
-    return !data;
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSubmit(formData: FormData) {
     setError("");
     setLoading(true);
-
-    const normalizedSlug = generateSlug(slug);
-    if (!normalizedSlug) {
-      setError("Bitte einen gültigen Slug eingeben.");
+    const result = await signup(formData);
+    if (result?.error) {
+      setError(result.error);
       setLoading(false);
-      return;
+    } else {
+      setSuccess(true);
     }
-
-    const isAvailable = await checkSlug(normalizedSlug);
-    if (!isAvailable) {
-      setError("Dieser Slug ist bereits vergeben.");
-      setLoading(false);
-      return;
-    }
-
-    const { error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          display_name: displayName,
-          slug: normalizedSlug,
-        },
-      },
-    });
-
-    if (signUpError) {
-      setError(signUpError.message);
-      setLoading(false);
-      return;
-    }
-
-    setSuccess(true);
   }
 
   if (success) {
@@ -87,7 +45,9 @@ export default function SignupPage() {
               Bitte bestätige deine E-Mail-Adresse. Sobald ein Admin dein Konto
               freigibt, kannst du dein Tastebook erstellen.
             </p>
-            <Link href="/login" className={buttonVariants({})}>Zur Anmeldung</Link>
+            <Link href="/login" className={buttonVariants({})}>
+              Zur Anmeldung
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -101,14 +61,13 @@ export default function SignupPage() {
           <CardTitle>Registrieren</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form action={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="displayName">Anzeigename</Label>
               <Input
                 id="displayName"
-                value={displayName}
+                name="displayName"
                 onChange={(e) => {
-                  setDisplayName(e.target.value);
                   if (!slug) setSlug(generateSlug(e.target.value));
                 }}
                 placeholder="Navid Kaya"
@@ -123,6 +82,7 @@ export default function SignupPage() {
                 </span>
                 <Input
                   id="slug"
+                  name="slug"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="navid-kaya"
@@ -132,21 +92,14 @@ export default function SignupPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">E-Mail</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+              <Input id="email" name="email" type="email" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Passwort</Label>
               <Input
                 id="password"
+                name="password"
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 minLength={6}
                 required
               />

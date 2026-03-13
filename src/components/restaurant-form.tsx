@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, Upload, Archive, RotateCcw } from "lucide-react";
+import { Upload, Archive, RotateCcw, Heart } from "lucide-react";
 
 interface Category {
   id: string;
@@ -58,24 +58,29 @@ function RatingInput({
   value: number;
   onChange: (v: number) => void;
 }) {
+  const [hover, setHover] = useState(0);
+
   return (
     <div className="space-y-1">
-      <Label className="text-sm">
-        {emoji} {label}
-      </Label>
-      <div className="flex gap-1">
+      <Label className="text-sm font-medium">{label}</Label>
+      <div className="flex gap-0.5">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             onClick={() => onChange(n)}
-            className={`text-xl transition-opacity ${
-              n <= value ? "opacity-100" : "opacity-25"
+            onMouseEnter={() => setHover(n)}
+            onMouseLeave={() => setHover(0)}
+            className={`text-xl transition-all hover:scale-110 ${
+              n <= (hover || value) ? "opacity-100" : "opacity-20"
             }`}
           >
             {emoji}
           </button>
         ))}
+        <span className="ml-1.5 self-center text-sm font-semibold text-muted-foreground">
+          {value}.0
+        </span>
       </div>
     </div>
   );
@@ -352,7 +357,7 @@ export function RestaurantForm({
             />
             <RatingInput
               label="Service"
-              emoji="🤝"
+              emoji="💁"
               value={ratingService}
               onChange={setRatingService}
             />
@@ -516,7 +521,7 @@ export function RestaurantForm({
                 checked={isFavorite}
                 onChange={(e) => setIsFavorite(e.target.checked)}
               />
-              ❤️ Favorit
+              <Heart className="h-3.5 w-3.5 text-red-500" /> Favorit
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input
