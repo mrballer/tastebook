@@ -1,17 +1,28 @@
 {
-  "name": "tastebook-temp",
+  "name": "tastebook",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "db:types": "supabase gen types --lang typescript --linked --schema public > src/types/database.types.tmp && mv src/types/database.types.tmp src/types/database.types.ts",
+    "db:types:local": "supabase gen types --lang typescript --local --schema public > src/types/database.types.tmp && mv src/types/database.types.tmp src/types/database.types.ts",
+    "db:push": "supabase db push --linked",
+    "db:test": "supabase test db --linked supabase/tests",
+    "db:test:local": "supabase test db --local supabase/tests",
+    "db:advisors": "supabase db advisors --linked --type all --level warn --fail-on error",
+    "smoke": "node --env-file=.env.local scripts/smoke-concurrent-signup.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
-    "@supabase/ssr": "^0.9.0",
-    "@supabase/supabase-js": "^2.99.1",
+    "@supabase/ssr": "^0.12.4",
+    "@supabase/supabase-js": "^2.112.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -30,6 +41,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "supabase": "^2.111.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
