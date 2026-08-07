@@ -27,7 +27,7 @@ Das Tastebook des Kollegen — 400+ getestete Restaurants mit seinen persönlich
 
 <!-- Aktueller Scope. Hypothesen bis geliefert und validiert. -->
 
-- [ ] Halbe-Sterne-Bewertungen: alle 5 Kriterien in 0,5er-Schritten (1,0–5,0) — Datenbank, Eingabeformular und Darstellung (Sterne mit halben Sternen). **Muss vor dem großen Datenimport live sein.**
+- [ ] Halbe-Sterne-Bewertungen: alle 5 Kriterien in 0,5er-Schritten (1,0–5,0) — Datenbank (`numeric(2,1)`), Eingabeformular und Darstellung. Erfordert Ersatz der Emoji-Symbole durch SVG-Icons (Emojis lassen sich nicht halb füllen). **Muss vor dem großen Datenimport live sein.**
 - [ ] Sicherheits- und Stabilitäts-Fundament: RLS-Rekursions-Bug behoben (SECURITY DEFINER `is_admin()`), Storage-Policies mit Pfad-Scoping, Slug-Kollision beim Signup abgefangen, Unique-Constraint auf Tastebook-Besitzer, typisierter Supabase-Client
 - [ ] Neues Supabase-Projekt aufgesetzt (Migration angewendet) und neues Vercel-Projekt deployed — App live unter Vercel-URL
 - [ ] Datenimport-Pipeline: PowerPoint-Extraktion (erneuter Versuch, Bewertungen teils als Bilder) → Spreadsheet-Vorlage zur Nachpflege durch den Kollegen → einmaliger CSV/Spreadsheet-Import der 400+ Restaurants
@@ -68,10 +68,17 @@ Das Tastebook des Kollegen — 400+ getestete Restaurants mit seinen persönlich
 |----------|-----------|---------|
 | Bestehendes Repo modernisieren statt Neuaufbau | Stack bereits state-of-the-art, ~4.700 LOC solide Basis, Rewrite ohne Mehrwert | — Pending |
 | Halbe Sterne vor dem Import umsetzen | Vermeidet Re-Import/Migration der 400+ Datensätze | — Pending |
-| Import einmalig (Spreadsheet → CSV), danach Online-Pflege | Kollege arbeitet nach Go-Live direkt im Tastebook | — Pending |
+| Migration 001 sauber neu schreiben (Squash) statt Fix-Migration nachschieben | App war nie deployed, es existieren nirgends Daten → jetzt kostenlos, nach dem ersten `db push` dauerhaft teuer | — Pending |
+| Bewertungen als `numeric(2,1)` statt verdoppelter Ganzzahl | Direkte Halb-Schritt-Darstellung, `gen types` liefert sauberen `number`-Typ, keine Umrechnung im App-Code | — Pending |
+| Bewertungen dürfen leer sein (DB), sind aber beim Neuanlegen Pflicht (Formular) | Import aus der PowerPoint hat Lücken; neue Einträge sollen vollständig sein | — Pending |
+| Bewertungsfilter als „ab N Sternen" (5 Buttons) statt 9 exakter Stufen | Übersichtlich auf dem Handy, 9 Buttons wären Kleinkram | — Pending |
+| Eigenständiges Supabase-Projekt statt Vercel-Marketplace-Integration | Volle Kontrolle, getrennte Abrechnung, jederzeit von Vercel lösbar | — Pending |
+| Import-Vorlage erfasst zusätzlich: Besuchsdatum, „würde wieder hingehen" | Jetzt praktisch kostenlos, nach dem Import ~400 manuelle Nachträge | — Pending |
+| Import einmalig (Spreadsheet → Import), danach Online-Pflege | Kollege arbeitet nach Go-Live direkt im Tastebook | — Pending |
 | Design-Entscheidung über 2–3 klickbare Mockup-Richtungen | User + Kollege entscheiden gemeinsam auf sichtbarer Grundlage | — Pending |
 | E-Mail + Passwort als einzige Login-Methode (v1) | Bereits gebaut inkl. Admin-Freigabe-Workflow | — Pending |
 | Vercel-URL statt eigener Domain (v1) | Schneller live, Domain jederzeit nachrüstbar | — Pending |
+| Google-Maps-Autofill: offen, hängt an Nutzungsbedingungen/Kosten | Recherche läuft — entscheidend ist, welche Felder wir dauerhaft speichern dürfen | — Pending |
 
 ## Evolution
 
