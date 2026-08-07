@@ -1769,7 +1769,7 @@ rollback;
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Wird Docker installiert? (blockiert FOUND-10)**
    - Bekannt: `supabase test db` startet in **jedem** Modus `supabase/pg_prove:3.36` per `docker run`; Docker fehlt auf dieser Maschine.
