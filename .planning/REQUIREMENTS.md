@@ -120,13 +120,63 @@ Anerkannt, aber bewusst zurückgestellt — nicht Teil der aktuellen Roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (wird bei der Roadmap-Erstellung befüllt) | | |
+| FOUND-01 | Phase 1 | Pending |
+| FOUND-02 | Phase 1 | Pending |
+| FOUND-03 | Phase 1 | Pending |
+| FOUND-04 | Phase 1 | Pending |
+| FOUND-05 | Phase 1 | Pending |
+| FOUND-06 | Phase 1 | Pending |
+| FOUND-07 | Phase 1 | Pending |
+| FOUND-08 | Phase 1 | Pending |
+| FOUND-09 | Phase 1 | Pending |
+| FOUND-10 | Phase 1 | Pending |
+| DEPL-01 | Phase 1 | Pending |
+| DEPL-02 | Phase 1 | Pending |
+| DEPL-03 | Phase 1 | Pending |
+| DEPL-04 | Phase 1 | Pending |
+| DEPL-05 | Phase 1 | Pending |
+| BROW-08 | Phase 1 | Pending |
+| RATE-01 | Phase 2 | Pending |
+| RATE-02 | Phase 2 | Pending |
+| RATE-03 | Phase 2 | Pending |
+| RATE-04 | Phase 2 | Pending |
+| RATE-05 | Phase 2 | Pending |
+| ADDR-01 | Phase 2 | Pending |
+| ADDR-02 | Phase 2 | Pending |
+| ADDR-03 | Phase 2 | Pending |
+| BROW-01 | Phase 3 | Pending |
+| BROW-02 | Phase 3 | Pending |
+| BROW-03 | Phase 3 | Pending |
+| BROW-04 | Phase 3 | Pending |
+| BROW-05 | Phase 3 | Pending |
+| BROW-06 | Phase 3 | Pending |
+| BROW-07 | Phase 3 | Pending |
+| DATA-01 | Phase 4 | Pending |
+| DATA-02 | Phase 4 | Pending |
+| DATA-03 | Phase 4 | Pending |
+| DATA-04 | Phase 4 | Pending |
+| DATA-05 | Phase 4 | Pending |
+| DATA-06 | Phase 4 | Pending |
+| DATA-07 | Phase 4 | Pending |
+| DATA-08 | Phase 4 | Pending |
+| ADDR-04 | Phase 4 | Pending |
+| DSGN-01 | Phase 5 | Pending |
+| DSGN-02 | Phase 5 | Pending |
+| DSGN-03 | Phase 5 | Pending |
+| DSGN-04 | Phase 5 | Pending |
+| DSGN-05 | Phase 5 | Pending |
+| DSGN-06 | Phase 5 | Pending |
+| EXPL-01 | Phase 6 | Pending |
 
 **Coverage:**
-- v1 requirements: 44 total
-- Mapped to phases: 0
-- Unmapped: 44 ⚠️ (Roadmap-Erstellung folgt)
+- v1 requirements: 47 total (Korrektur: die frühere Angabe „44" hatte sich verzählt)
+- Mapped to phases: 47 ✓
+- Unmapped: 0
+
+**Zuordnungen mit Begründung** (dort, wo die Phase nicht der Kategorie folgt):
+- **BROW-08 → Phase 1** statt Phase 3: Rein eine RLS-Policy-Frage. Eine zweite, strengere Policy neben `USING (true)` bewirkt nichts, weil permissive Policies ODER-verknüpft werden — die Regel muss beim Neuschreiben der Baseline-Migration direkt richtig formuliert sein.
+- **ADDR-01/02/03 → Phase 2**, **ADDR-04 → Phase 4**: Die OpenStreetMap-Suche im Anlege-Formular gehört zur Formular-Arbeit in Phase 2; das Nachfüllen fehlender Adressen und Städte ist dagegen eine Stufe der Import-Pipeline.
 
 ---
 *Requirements defined: 2026-08-07*
-*Last updated: 2026-08-07 after initial definition*
+*Last updated: 2026-08-07 nach Roadmap-Erstellung (Traceability befüllt, Gesamtzahl von 44 auf 47 korrigiert)*
