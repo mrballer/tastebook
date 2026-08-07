@@ -10,11 +10,35 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 1 of 6 (Fundament & Go-Live)
-Plan: — (noch keine Pläne erstellt)
-Status: Ready to plan
-Last activity: 2026-08-07 — Roadmap erstellt, 47/47 v1-Anforderungen zugeordnet
+Plan: 8 von 11 abgeschlossen (01-01…01-05, 01-07…01-09)
+Status: **Blockiert auf externe Voraussetzung** — die verbleibenden drei Pläne brauchen die Konten des Users
+Last activity: 2026-08-07 — Migration lokal bewiesen, pgTAP-Suite grün, Code-Härtung fertig
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███████░░░] 73% (Phase 1)
+
+### Blockiert — was der User liefern muss
+
+| Was | Blockiert | Details |
+|-----|-----------|---------|
+| Supabase-Projekt (Region eu-central-1), JWT-Schlüssel migriert, „Confirm email" **aus**, URL + Publishable Key, DB-Passwort | 01-06 (Push), 01-10, 01-11 | RESEARCH §11 Schritte 1–4 |
+| Vercel-Konto | 01-10, 01-11 | RESEARCH §11 Schritt 14 |
+| `supabase login` / `vercel login` (Browser-Anmeldung) | 01-06, 01-10 | Vom User im Terminal auszulösen |
+
+### Beweislage zum jetzigen Stand
+
+```
+npx supabase db reset --local                                   -> fehlerfrei, wiederholbar
+npx supabase db query --local --file scripts/verify-schema.sql  -> 12/12 Sollwerte
+npm run db:test:local                                           -> Files=7, Tests=126, PASS
+npm run typecheck                                               -> exit 0
+npm run lint                                                    -> exit 0 (vorher 28 Fehler)
+npm run build (mit Env)                                         -> exit 0
+npm run build (ohne Env)                                        -> exit 1, benannte Meldung
+```
+
+### Laufzeitumgebung
+
+Docker läuft über **colima** (MIT-Lizenz, quelloffen, kein Account). OrbStack wurde installiert, wegen seiner Lizenz für nicht-private Nutzung wieder entfernt — siehe `01-01-SUMMARY.md`.
 
 ## Performance Metrics
 
