@@ -114,12 +114,18 @@ None yet.
 
 ### Blockers/Concerns
 
-- **Extern, Phase 1:** Neues Supabase-Konto/Projekt und neues Vercel-Konto/Projekt müssen vom User angelegt werden — Phase 1 ist ohne beides nicht abschließbar.
+**Offen:**
+
+- **Extern, Phase 1:** Vercel-Konto fehlt noch. Supabase ist erledigt (Projekt `rlakdlswmtvukvzzotry`, Frankfurt, Schema gepusht und verifiziert).
+- **Extern, Phase 1, ungeprüft:** Ob der User im Supabase-Dashboard „Confirm email" ausgeschaltet und die JWT-Schlüssel migriert hat, ist **nicht verifiziert**. Ohne ersteres bekommt der Kollege nie eine Bestätigungsmail (Supabase liefert nur an Teammitglieder, 2 Mails/Stunde) und Erfolgskriterium 1 scheitert. Vor der Abnahme prüfen.
 - **Extern, Phase 4:** Die PowerPoint-Datei des Kollegen liegt noch nicht vor. Nur die Extraktionsstufe ist blockiert; Vorlage/Validierung/Ladeprogramm sind vorab baubar.
-- **Phase 1, still:** Neue Supabase-Projekte vergeben keine `anon`-Keys mehr; drei Dateien lesen `NEXT_PUBLIC_SUPABASE_ANON_KEY` und werfen gegen das frische Projekt.
-- **Phase 1, still:** `001_initial_schema.sql` fehlt das `YYYYMMDDHHMMSS_`-Präfix — `db push` überspringt sie kommentarlos und meldet Erfolg.
 - **Phase 4, offen:** DATA-07 verlangt automatisches Anlegen von Küchen/Stilen/Tags, die Recherche rät davon ab (Taxonomie-Verschmutzung). Bei der Planung zu klären.
-- **Doku-Korrektur:** REQUIREMENTS.md nannte 44 v1-Anforderungen; tatsächlich sind es 47 (FOUND-10 war nicht mitgezählt). Zähler wurde korrigiert.
+
+**Erledigt (zur Nachvollziehbarkeit):**
+
+- ~~Neue Supabase-Projekte vergeben keine `anon`-Keys mehr~~ → auf `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` umgestellt, kein `ANON_KEY` mehr in `src/`.
+- ~~`001_initial_schema.sql` fehlt das Zeitstempel-Präfix~~ → durch die Baseline `20260807000000_initial_schema.sql` ersetzt. Nachtrag: Der befürchtete „Silent Skip" existiert in CLI 2.111.0 gar nicht (RESEARCH §0 K-1); die Umbenennung war trotzdem richtig, und die Verifikation prüft jetzt positiv statt auf einen Skip zu warten.
+- ~~REQUIREMENTS.md nannte 44 v1-Anforderungen~~ → auf 47 korrigiert (FOUND-10 fehlte in der Zählung).
 
 ## Deferred Items
 
@@ -132,5 +138,6 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-08-07
-Stopped at: ROADMAP.md und STATE.md erstellt, Traceability in REQUIREMENTS.md befüllt
-Resume file: None
+Stopped at: Plan 01-06 abgeschlossen — Schema auf dem echten Supabase-Projekt, mit fünf Signalen verifiziert, zwei Sicherheitslücken geschlossen. Arbeitsbaum sauber, alles committet.
+Resume: Der User legt das Vercel-Konto an und liefert den Login. Danach Plan 01-10 (verknüpfen, 6 Env-Var-Aufrufe, Build-Gate) und 01-11 (Deployment + End-to-End-Abnahme).
+Erste Handlung nach dem Kontextwechsel: `.planning/STATE.md` und `.planning/phases/01-fundament-go-live/01-06-SUMMARY.md` lesen — dort stehen die Pooler-Verbindung, die Passwort-Falle und die Beweislage.
