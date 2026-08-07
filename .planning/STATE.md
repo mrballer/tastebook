@@ -10,35 +10,69 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 1 of 6 (Fundament & Go-Live)
-Plan: 8 von 11 abgeschlossen (01-01…01-05, 01-07…01-09)
-Status: **Blockiert auf externe Voraussetzung** — die verbleibenden drei Pläne brauchen die Konten des Users
-Last activity: 2026-08-07 — Migration lokal bewiesen, pgTAP-Suite grün, Code-Härtung fertig
+Plan: **10 von 11 abgeschlossen** (01-01 … 01-09 + 01-06). Offen: 01-10 (Vercel) und 01-11 (Deployment + Abnahme)
+Status: Wartet auf Vercel-Konto des Users
+Last activity: 2026-08-07 — Schema auf das echte Supabase-Projekt gepusht und mit fünf Signalen verifiziert
 
-Progress: [███████░░░] 73% (Phase 1)
+Progress: [█████████░] 91% (Phase 1)
 
-### Blockiert — was der User liefern muss
+## Live-Infrastruktur (Stand 2026-08-07)
 
-| Was | Blockiert | Details |
-|-----|-----------|---------|
-| Supabase-Projekt (Region eu-central-1), JWT-Schlüssel migriert, „Confirm email" **aus**, URL + Publishable Key, DB-Passwort | 01-06 (Push), 01-10, 01-11 | RESEARCH §11 Schritte 1–4 |
-| Vercel-Konto | 01-10, 01-11 | RESEARCH §11 Schritt 14 |
-| `supabase login` / `vercel login` (Browser-Anmeldung) | 01-06, 01-10 | Vom User im Terminal auszulösen |
+**Supabase-Projekt:** `rlakdlswmtvukvzzotry` · Name `tastebook` · Region `eu-central-1` (Frankfurt) · verknüpft
+**Vercel:** noch nicht angelegt — der User macht das Konto, danach `vercel login`
 
-### Beweislage zum jetzigen Stand
+### Verbindung zur Datenbank — WICHTIG
+
+Der direkte Host `db.rlakdlswmtvukvzzotry.supabase.co` hat **nur einen AAAA-Record (IPv6)**. Der Docker-Container (colima) hat kein IPv6 → `supabase db push` und `supabase test db` scheitern im Direktmodus. Immer den Session-Mode-Pooler verwenden:
 
 ```
-npx supabase db reset --local                                   -> fehlerfrei, wiederholbar
-npx supabase db query --local --file scripts/verify-schema.sql  -> 12/12 Sollwerte
-npm run db:test:local                                           -> Files=7, Tests=126, PASS
-npm run typecheck                                               -> exit 0
-npm run lint                                                    -> exit 0 (vorher 28 Fehler)
-npm run build (mit Env)                                         -> exit 0
-npm run build (ohne Env)                                        -> exit 1, benannte Meldung
+postgresql://postgres.rlakdlswmtvukvzzotry:<pw>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres
 ```
 
-### Laufzeitumgebung
+- **`aws-0`**, nicht `aws-1` (letzterer löst auf, meldet aber `tenant/user not found`)
+- **Port 5432** (Session Mode) — pgTAP braucht Sitzungszustand für `pg_temp` und `set_config`
+- Passwort steht in `.env.local` als `SUPABASE_DB_PASSWORD` (dort in einfachen Anführungszeichen, weil es ein `$` enthält). **Literal parsen, nicht `source`** — sonst expandiert die Shell `$VvVrK6q` und aus 15 Zeichen werden 7.
 
-Docker läuft über **colima** (MIT-Lizenz, quelloffen, kein Account). OrbStack wurde installiert, wegen seiner Lizenz für nicht-private Nutzung wieder entfernt — siehe `01-01-SUMMARY.md`.
+### Beweislage auf dem echten Projekt
+
+```
+supabase migration list --linked        -> local = remote (4 Migrationen)
+verify-schema.sql --linked              -> 12/12 Sollwerte
+pgTAP via Pooler                        -> Files=7, Tests=126, PASS
+db advisors --fail-on error             -> Exit 0
+db:types --linked vs --local            -> identisch bis auf Plattform-Metadaten
+npm run typecheck / lint / build        -> alle Exit 0
+```
+
+### Migrationen auf dem Projekt
+
+| Datei | Zweck |
+|-------|-------|
+| `20260807000000_initial_schema.sql` | Baseline (857 Zeilen) |
+| `20260807120000_revoke_anon_write_grants.sql` | anon hatte INSERT/UPDATE/DELETE/TRUNCATE auf allen Tabellen |
+| `20260807130000_revoke_execute_on_trigger_functions.sql` | wirkungslos (revoke von anon/authenticated greift nicht bei PUBLIC-Grant) |
+| `20260807140000_revoke_trigger_function_execute_from_public.sql` | Korrektur, hat gegriffen |
+
+**Ab jetzt nur noch additive Migrationen.** Keine Schema-Änderungen über den Dashboard-SQL-Editor.
+
+## Nächste Schritte (01-10, 01-11)
+
+1. `vercel login` (User-Aktion, ggf. in echter Terminal-App wegen fehlendem TTY)
+2. `vercel link --project tastebook --yes`
+3. Env-Vars für **alle drei** Umgebungen setzen — 6 Aufrufe (`production`, `preview`, `development`) für `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nur Production zu setzen bricht jeden Vorschau-Branch.
+4. `vercel deploy --prod --yes`
+5. Bundle-Check: `grep -ro "supabase\.co" .next/static | sort -u` → nur die neue Projekt-Ref, kein `sb_secret`
+6. End-to-End-Abnahme nach `01-RESEARCH.md` §12 (10 Schritte), inkl. `npm run smoke` für die gleichzeitigen Registrierungen
+
+**Vor der Abnahme prüfen:** Hat der User im Dashboard „Confirm email" wirklich ausgeschaltet und die JWT-Schlüssel migriert? Ohne ersteres scheitert Erfolgskriterium 1.
+
+## Laufzeitumgebung
+
+Docker über **colima** (`colima start --cpu 4 --memory 6 --disk 40`). OrbStack wurde installiert und wieder entfernt — nur für private, nicht-kommerzielle Nutzung kostenlos. Lokaler Supabase-Stack läuft (`npx supabase start`).
+
+## Offene Punkte für spätere Phasen
+
+Siehe `.planning/phases/01-fundament-go-live/deferred-items.md`. Besonders **D-5**: `restaurant-form.tsx` setzt bei fehlender Bewertung stillschweigend eine 3 (`|| 3`) und `RatingInput` rendert `{value}.0`. Gehört zu Phase 2 — **muss aber zwingend vor dem Import in Phase 4 gefixt sein**, sonst erfindet der Import Bewertungen.
 
 ## Performance Metrics
 
