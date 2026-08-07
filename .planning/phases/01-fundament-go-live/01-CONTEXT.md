@@ -73,16 +73,24 @@ Warum diese Phase unteilbar ist: Das Schema-Fenster und der erste `db push` sind
 
 </decisions>
 
-<open_decisions>
-## Zur Klärung während der Planung
+<resolved_decisions>
+## Nach der Recherche entschieden (2026-08-07)
 
-Diese zwei Punkte bestimmen die Migration und sollten im Plan explizit beantwortet werden:
+- **LOCKED — Storage-Bucket bleibt öffentlich.** Tastebook ist ein öffentliches Restaurantverzeichnis, die Bilder sollen gesehen werden. Öffentlich = Auslieferung über CDN ohne Policy-Auswertung; privat würde signierte URLs mit Ablauf erzwingen (Extra-Call pro Bild, Konflikt mit `next/image` in Phase 5). Bewusst mitentschieden: Die SELECT-Policy ist dadurch für den Lesepfad wirkungslos — wer den Pfad kennt, sieht das Bild auch bei archiviertem Restaurant. Akzeptabel, weil Pfade UUID/UUID sind. Die SELECT-Policy bleibt trotzdem bestehen, weil `upsert: true` sie braucht. Zusätzlich: `file_size_limit` und `allowed_mime_types` serverseitig setzen.
 
-1. **Storage-Bucket öffentlich oder privat?** Heute `public: true` — per Voreinstellung, nicht per Entscheidung. Vorschlag: öffentlich bleiben (es ist ein öffentliches Restaurantverzeichnis, Bilder sollen gesehen werden), aber Schreibrechte pfadgebunden. Wichtig zu wissen: Bei einem öffentlichen Bucket ist die SELECT-Policy wirkungslos — Lesekontrolle über Policies funktioniert dort nicht.
+- **LOCKED — Keine Namens-Eindeutigkeit erzwingen.** Ketten-Filialen sind legitim. Der ursprüngliche Vorschlag „Name + Adresse mit `coalesce`" ist ausdrücklich verworfen: Beim Import haben viele Zeilen keine Adresse, `coalesce(address,'')` macht daraus für alle denselben Wert → zwei adresslose Filialen blockieren sich gegenseitig und lassen den 400-Zeilen-Import platzen. Stattdessen: partieller Unique-Index auf die OSM-Referenz (`where osm_id is not null`), partieller Unique-Index auf Name+Adresse (`where address is not null and btrim(address) <> ''`), plus ein nicht-eindeutiger Index auf den normalisierten Namen für den Dubletten-Report im Import-Trockenlauf.
 
-2. **Dürfen zwei Restaurants im selben Tastebook denselben Namen tragen?** Ketten mit zwei Filialen sind ein legitimer Fall. Davon hängt die Form der Eindeutigkeitsprüfung ab, die wiederum die Dubletten-Erkennung des Imports (Phase 4) bestimmt. Vorschlag: Duplikate erlauben, Eindeutigkeit über Name **plus** Adresse prüfen — sonst blockiert die Datenbank später legitime Filialen.
+- **LOCKED — Docker wird installiert** (OrbStack). Damit laufen die pgTAP-Tests über `supabase test db`, und — wichtiger — die Migration kann lokal geprobt werden, bevor sie einmalig auf das echte Projekt geht. Bei einem One-Shot-Schema ist das der eigentliche Gewinn. Der Docker-freie Fallback (`supabase db query --linked --file` + Prüfung auf `^not ok`) bleibt als dokumentierte Rückfallebene bestehen, ist aber nicht der Zielzustand.
 
-</open_decisions>
+- **LOCKED — Das E-Mail-Leck wird in dieser Phase mitgefixt (R1).** `profiles` ist heute inklusive Spalte `email` öffentlich lesbar (`GET /rest/v1/profiles?select=email` liefert jedem anonymen Besucher alle Adressen) — bei einem deutschen Produkt DSGVO-relevant. Lösung über Spalten-GRANTs (RLS ist zeilen-, nicht spaltenbasiert): `revoke select on public.profiles from anon, authenticated`, dann gezieltes `grant select (…)` ohne `email`. Für das Admin-Panel eine `SECURITY DEFINER`-RPC mit Admin-Prüfung, und `src/app/admin/page.tsx` + `src/components/admin-user-list.tsx` darauf umstellen. PostgREST respektiert Spalten-Privilegien.
+
+- **LOCKED — „Confirm email" wird deaktiviert (R8).** Supabases eingebauter Mailversand liefert nur an Projekt-Teammitglieder und erlaubt 2 Mails/Stunde. Mit aktiver Bestätigungspflicht (Standard) bekäme der Kollege nie eine Bestätigungsmail und käme nicht rein — Erfolgskriterium 1 würde scheitern. Die Admin-Freigabe (`is_approved`) erfüllt dieselbe Schutzfunktion. Der Hinweistext in `src/app/signup/page.tsx` muss entsprechend umformuliert werden.
+
+- **LOCKED — Zusätzlich in die Migration aufgenommen:** `import_ref` mit partiellem Unique-Index (Phase 4 braucht genau das für Idempotenz) und `phone` (ADDR-01 in Phase 2 verlangt Telefon-Vorbefüllung; `website` existiert, `phone` nicht). Beides jetzt zwei Zeilen, später eine Extra-Migration.
+
+- **LOCKED — Kein `CREATE DOMAIN` für Bewertungen.** `supabase gen types` bildet eigene Domains auf `unknown` ab und würde DEPL-05 brechen. Stattdessen `numeric(2,1)` mit inline CHECK-Constraints.
+
+</resolved_decisions>
 
 <canonical_refs>
 ## Canonical References
