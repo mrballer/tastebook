@@ -1,24 +1,41 @@
 # Plan 01-01 — Summary
 
-**Status:** Tasks 2 und 3 abgeschlossen · Task 1 (Docker-Gate) offen
+**Status:** Abgeschlossen (alle drei Tasks)
 **Datum:** 2026-08-07
 
-## Task 1 — Docker-Umgebung: OFFEN (blockiert)
+## Task 1 — Docker-Umgebung: ABGESCHLOSSEN
 
-**Antwort auf die Gate-Frage: noch nicht beantwortet.**
+**Antwort auf die Gate-Frage: Docker läuft.**
 
-OrbStack 2.2.2 wurde per `brew install --cask orbstack` installiert und gestartet (`/Applications/OrbStack.app`, Binaries `orb` und `orbctl` unter `/opt/homebrew/bin` verlinkt). Der Erststart hat die Einrichtung jedoch **nicht abgeschlossen**:
+```
+docker --version                 -> Docker version 29.7.2, build a7dcaa6fdb
+docker info (Server Version)     -> 29.5.2
+docker info Exit-Code            -> 0
+```
 
-- `~/.orbstack/` existiert nicht (keine Binaries, kein `docker.sock`)
-- `/Library/PrivilegedHelperTools/` enthält keinen OrbStack-Helper
-- `docker` ist nicht auf dem PATH, `docker info` schlägt fehl
-- Der OrbStack-Prozess läuft (`OrbStack Helper vmgr`), wartet aber auf die interaktive Ersteinrichtung
+Die pgTAP-Tests und die lokale Generalprobe der One-Shot-Migration sind damit möglich. Der Fallback-Pfad (`supabase db query --linked --file` + Prüfung auf `^not ok`) wird **nicht** benötigt; die Pläne 01-03 bis 01-05 bleiben auf dem Docker-Pfad.
 
-**Ursache:** OrbStack installiert beim Erststart einen privilegierten Helper und verlangt dafür das Admin-Passwort in einem GUI-Dialog. Das ist nicht automatisierbar.
+### Abweichung von der Laufzeitumgebung: colima statt OrbStack
 
-**Nötige Nutzeraktion:** OrbStack im Dock öffnen, Einrichtung bestätigen, Admin-Passwort eingeben. Danach `docker info` prüfen (Exit 0, Zeile `Server Version:`).
+**CONTEXT.md nennt OrbStack. Umgesetzt wurde colima — aus Lizenzgründen, auf ausdrückliche Nachfrage des Users.**
 
-**Konsequenz für die Folgepläne:** 01-03, 01-04, 01-05 und 01-06 bleiben blockiert, bis das Gate beantwortet ist — sie brauchen `supabase start` / `db reset` (lokale Generalprobe der One-Shot-Migration) bzw. `supabase test db` (pgTAP im Container). Der Fallback-Pfad (`npx supabase db query --linked --file` + Prüfung auf `^not ok`) ist **nicht** aktiviert worden, weil die LOCKED-Entscheidung in CONTEXT.md Docker vorsieht und die Installation nur einen Klick vom Ziel entfernt ist.
+OrbStack wurde zunächst installiert (`brew install --cask orbstack`, Version 2.2.2). Zwei Probleme:
+
+1. **Lizenz.** OrbStack ist ausschließlich für *private, nicht-kommerzielle* Nutzung kostenlos. Laut Lizenzbedingungen ist eine Pro-Lizenz (8 $/Nutzer/Monat) erforderlich bei freiberuflicher Nutzung, Nutzung für ein kommerzielles oder gemeinnütziges Unternehmen, oder wenn im Zusammenhang mit der Nutzung mehr als 10.000 $/Jahr entstehen. Tastebook ist ein Graufall: heute Hobbyprojekt, aber ausdrücklich zur Verteilung an andere gedacht. Der User hat vor der Anmeldung nachgefragt — die Umstellung erfolgte, bevor ein Account angelegt wurde.
+2. **Einrichtung nicht automatisierbar.** Der Erststart verlangt für den privilegierten Helper das Admin-Passwort in einem GUI-Dialog. `~/.orbstack/bin` und der Docker-Socket wurden nie angelegt.
+
+**Ersatz: colima + docker-CLI**, beide per Homebrew, beide quelloffen (colima: MIT), **keine Nutzungsbeschränkung, kein Account, kein GUI-Dialog**.
+
+```
+brew install colima docker
+colima start --cpu 4 --memory 6 --disk 40
+```
+
+OrbStack wurde per `brew uninstall --cask orbstack --zap` samt `~/.orbstack` rückstandsfrei entfernt.
+
+**Funktionale Gleichwertigkeit für diese Phase:** Supabase benötigt lediglich einen erreichbaren Docker-Socket, um Postgres und `supabase/pg_prove:3.36` zu starten. colima stellt genau das bereit. Der Unterschied ist Startzeit und Dateisystem-Durchsatz, nicht Funktionsumfang.
+
+**Nachtrag für Mitentwickler:** Das README nennt „Docker (OrbStack empfohlen)". Das sollte auf colima als lizenzfreie Empfehlung geändert werden — siehe Nacharbeit unten.
 
 ## Task 2 — Werkzeugkette: ABGESCHLOSSEN
 
@@ -87,4 +104,4 @@ Inhalt: `24`
 | `.env.example` ohne `ANON_KEY`, mit `PUBLISHABLE_KEY` | ✅ |
 | README ohne `create-next-app`, mit Setup/DB/Regeln | ✅ |
 | kein `vercel.json` / `vercel.ts` | ✅ |
-| `docker info` → Exit 0 | ⏸ blockiert auf Nutzeraktion |
+| `docker info` → Exit 0 | ✅ Server Version 29.5.2 (colima) |

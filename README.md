@@ -8,7 +8,16 @@ Persönliche Restaurant-Bewertungsbücher: Jeder legt sein eigenes „Tastebook"
 
 - **Node ≥ 22.18** — die Projektversion steht in `.nvmrc` (24). Mit `nvm use` übernehmen.
 - **npm**
-- **Docker** (OrbStack empfohlen) — nötig für `supabase start`, `supabase db reset` und `supabase test db`. Ohne Docker läuft die App, aber die Datenbanktests und der lokale Stack nicht.
+- **Docker** — nötig für `supabase start`, `supabase db reset` und `supabase test db`. Ohne Docker läuft die App, aber die Datenbanktests und der lokale Stack nicht.
+
+  Empfehlung: **colima** (MIT-Lizenz, quelloffen, keine Nutzungsbeschränkung, kein Account):
+
+  ```bash
+  brew install colima docker
+  colima start --cpu 4 --memory 6 --disk 40
+  ```
+
+  OrbStack und Docker Desktop funktionieren ebenfalls, sind aber nur für private, nicht-kommerzielle Nutzung kostenlos.
 
 ## Lokales Setup
 
