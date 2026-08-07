@@ -18,7 +18,9 @@ export default async function TastebookPage({ params, searchParams }: Props) {
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, display_name, slug")
-    .eq("slug", slug)
+    // Die DB garantiert per CHECK, dass gespeicherte Slugs klein sind - die URL
+    // nicht. Ohne toLowerCase() liefert /Anna eine 404.
+    .eq("slug", slug.toLowerCase())
     .single();
 
   if (!profile) return notFound();
@@ -61,16 +63,16 @@ export default async function TastebookPage({ params, searchParams }: Props) {
   // Client-side filter for cuisine/style (join table filtering not easily done via Supabase query)
   let filtered = restaurants || [];
   if (sp.cuisine) {
-    filtered = filtered.filter((r: any) =>
+    filtered = filtered.filter((r) =>
       r.restaurant_cuisines?.some(
-        (rc: any) => rc.cuisine_categories?.name === sp.cuisine
+        (rc) => rc.cuisine_categories?.name === sp.cuisine
       )
     );
   }
   if (sp.style) {
-    filtered = filtered.filter((r: any) =>
+    filtered = filtered.filter((r) =>
       r.restaurant_styles?.some(
-        (rs: any) => rs.style_categories?.name === sp.style
+        (rs) => rs.style_categories?.name === sp.style
       )
     );
   }
@@ -87,13 +89,17 @@ export default async function TastebookPage({ params, searchParams }: Props) {
 
   // KPIs based on filtered results
   const filteredCount = filtered.length;
-  const filteredFavorites = filtered.filter((r: any) => r.is_favorite).length;
+  const filteredFavorites = filtered.filter((r) => r.is_favorite).length;
+  // Unbewertete Restaurants fallen aus Zaehler UND Nenner. Keine Koaleszenz auf 0 - das
+  // wuerde eine 0 erfinden und den Durchschnitt verfaelschen (RATE-05).
+  const rated = filtered.filter(
+    (r): r is typeof r & { rating_overall: number } => r.rating_overall !== null
+  );
   const filteredAvg =
-    filteredCount > 0
-      ? (
-          filtered.reduce((sum: number, r: any) => sum + r.rating_overall, 0) /
-          filteredCount
-        ).toFixed(1)
+    rated.length > 0
+      ? (rated.reduce((sum, r) => sum + r.rating_overall, 0) / rated.length)
+          .toFixed(1)
+          .replace(".", ",")
       : "–";
 
   return (
@@ -142,7 +148,7 @@ export default async function TastebookPage({ params, searchParams }: Props) {
 
       {filtered.length > 0 ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((r: any) => (
+          {filtered.map((r) => (
             <RestaurantCard
               key={r.id}
               id={r.id}
@@ -155,10 +161,10 @@ export default async function TastebookPage({ params, searchParams }: Props) {
               ratingAmbiance={r.rating_ambiance}
               ratingPrice={r.rating_price}
               cuisines={r.restaurant_cuisines?.map(
-                (rc: any) => rc.cuisine_categories?.name
+                (rc) => rc.cuisine_categories?.name
               ).filter(Boolean) || []}
               styles={r.restaurant_styles?.map(
-                (rs: any) => rs.style_categories?.name
+                (rs) => rs.style_categories?.name
               ).filter(Boolean) || []}
               isFavorite={r.is_favorite}
               isClosed={r.is_closed}

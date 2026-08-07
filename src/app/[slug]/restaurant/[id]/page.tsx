@@ -56,15 +56,15 @@ export default async function RestaurantDetailPage({ params }: Props) {
   const canEdit = isOwner || isAdmin;
   const cuisines =
     restaurant.restaurant_cuisines
-      ?.map((rc: any) => rc.cuisine_categories?.name)
+      ?.map((rc) => rc.cuisine_categories?.name)
       .filter(Boolean) || [];
   const styles =
     restaurant.restaurant_styles
-      ?.map((rs: any) => rs.style_categories?.name)
+      ?.map((rs) => rs.style_categories?.name)
       .filter(Boolean) || [];
   const tags =
     restaurant.restaurant_tags
-      ?.map((rt: any) => rt.tags?.name)
+      ?.map((rt) => rt.tags?.name)
       .filter(Boolean) || [];
 
   return (

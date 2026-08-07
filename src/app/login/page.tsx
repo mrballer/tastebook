@@ -16,7 +16,6 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     const result = await login(formData);
-    console.log("[LOGIN CLIENT] Result:", JSON.stringify(result));
     if (result?.error) {
       setError(result.error);
       setLoading(false);

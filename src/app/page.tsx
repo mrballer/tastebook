@@ -33,7 +33,7 @@ export default async function HomePage() {
       {/* Tastebook Grid */}
       {tastebooks && tastebooks.length > 0 ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {tastebooks.map((tb: any) => {
+          {tastebooks.map((tb) => {
             const restaurantCount = tb.restaurants?.[0]?.count ?? 0;
             return (
               <Link key={tb.id} href={`/${tb.profiles.slug}`}>

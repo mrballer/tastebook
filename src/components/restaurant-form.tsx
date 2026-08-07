@@ -28,11 +28,14 @@ interface RestaurantData {
   last_visited_at: string | null;
   is_favorite: boolean;
   is_closed: boolean;
-  rating_overall: number;
-  rating_cuisine: number;
-  rating_service: number;
-  rating_ambiance: number;
-  rating_price: number;
+  // Nullable seit FOUND-03: importierte Restaurants koennen unbewertet sein.
+  // ACHTUNG Phase-2-Uebertrag: die Initialisierung unten faellt per `|| 3`
+  // auf eine erfundene 3 zurueck. Muss vor Phase 4 (Import) behoben sein.
+  rating_overall: number | null;
+  rating_cuisine: number | null;
+  rating_service: number | null;
+  rating_ambiance: number | null;
+  rating_price: number | null;
   archived_at: string | null;
   cuisine_ids: string[];
   style_ids: string[];
@@ -285,8 +288,12 @@ export function RestaurantForm({
 
       router.push("/dashboard");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Ein Fehler ist aufgetreten.");
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Ein Fehler ist aufgetreten.";
+      setError(message);
       setLoading(false);
     }
   }

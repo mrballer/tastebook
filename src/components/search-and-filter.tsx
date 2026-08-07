@@ -3,14 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Input } from "@/components/ui/input";
+import type { Database } from "@/types/database.types";
 import { Search, X, Heart, ChevronLeft, ChevronRight } from "lucide-react";
+
+type RestaurantRow = Database["public"]["Tables"]["restaurants"]["Row"];
+
+// Nur die Felder, die diese Komponente tatsaechlich liest - aus dem
+// generierten Schema abgeleitet, damit eine Spaltenumbenennung hier bricht
+// statt still falsch zu zaehlen.
+type FilterableRestaurant = Pick<
+  RestaurantRow,
+  "is_favorite" | "rating_overall"
+> & {
+  restaurant_cuisines?: { cuisine_categories: { name: string } | null }[];
+  restaurant_styles?: { style_categories: { name: string } | null }[];
+};
 
 interface SearchAndFilterProps {
   slug: string;
   cuisines: { id: string; name: string }[];
   styles: { id: string; name: string }[];
   currentParams: { [key: string]: string | undefined };
-  restaurants: any[];
+  restaurants: FilterableRestaurant[];
 }
 
 function FilterPill({
@@ -133,8 +147,12 @@ export function SearchAndFilter({
 
   for (const r of restaurants) {
     if (r.is_favorite) favoriteCount++;
-    const rounded = Math.round(r.rating_overall);
-    if (rounded >= 1 && rounded <= 5) ratingCounts[rounded]++;
+    // Unbewertete Restaurants fallen aus allen Zaehl-Buckets heraus, statt in
+    // Bucket 0 zu landen.
+    if (r.rating_overall !== null) {
+      const rounded = Math.round(r.rating_overall);
+      if (rounded >= 1 && rounded <= 5) ratingCounts[rounded]++;
+    }
     for (const rc of r.restaurant_cuisines || []) {
       const name = rc.cuisine_categories?.name;
       if (name) cuisineCounts[name] = (cuisineCounts[name] || 0) + 1;

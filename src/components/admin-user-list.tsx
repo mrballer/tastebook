@@ -6,17 +6,13 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Database } from "@/types/database.types";
 import { Check, X, Shield } from "lucide-react";
 
-interface UserProfile {
-  id: string;
-  email: string;
-  display_name: string;
-  slug: string;
-  is_approved: boolean;
-  role: string;
-  created_at: string;
-}
+// Aus den generierten Typen abgeleitet statt handgepflegt: aendert sich der
+// Spaltensatz von public.admin_list_profiles(), bricht es hier sofort.
+type UserProfile =
+  Database["public"]["Functions"]["admin_list_profiles"]["Returns"][number];
 
 export function AdminUserList({ users }: { users: UserProfile[] }) {
   const router = useRouter();

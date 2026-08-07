@@ -83,13 +83,13 @@ export default async function EditRestaurantPage({ params }: Props) {
           rating_price: restaurant.rating_price,
           archived_at: restaurant.archived_at,
           cuisine_ids: restaurant.restaurant_cuisines?.map(
-            (rc: any) => rc.cuisine_id
+            (rc) => rc.cuisine_id
           ) || [],
           style_ids: restaurant.restaurant_styles?.map(
-            (rs: any) => rs.style_id
+            (rs) => rs.style_id
           ) || [],
           tag_ids: restaurant.restaurant_tags?.map(
-            (rt: any) => rt.tag_id
+            (rt) => rt.tag_id
           ) || [],
         }}
       />

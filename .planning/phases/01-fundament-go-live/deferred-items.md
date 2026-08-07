@@ -56,9 +56,12 @@ Abschnitt 8.
 liefert damit `42501`. Der vorgesehene Ersatz `public.admin_list_profiles()`
 existiert bereits in der Migration, wird aber noch nicht aufgerufen.
 
-**Status:** in den Plaenen 01-07 / 01-09 / 01-11 bereits vorgesehen
-(dort wird `admin_list_profiles` genannt). Hier nur als Querverweis notiert —
-kein zusaetzlicher Handlungsbedarf, solange diese Plaene laufen.
+**Status:** ✅ **GESCHLOSSEN in Plan 01-09, Task 2.** `src/app/admin/page.tsx`
+ruft jetzt `supabase.rpc("admin_list_profiles")` und prueft `error`. Zusaetzlich
+wurde die zweite Fundstelle `src/app/dashboard/page.tsx:37` in Plan 01-08
+auf eine explizite Spaltenliste (`id, display_name, slug, is_approved`,
+**ohne** `email`) umgestellt. Laufzeitbeleg gegen den lokalen PostgREST:
+`?select=*` und `?select=email` liefern `42501`, die explizite Liste `HTTP 200`.
 
 ---
 
@@ -70,6 +73,11 @@ die nicht auf `fulfilled` eingegrenzt werden (`string | AuthResponse`).
 
 **Nicht** von 01-04/01-05 verursacht — beide Plaene fassen ausschliesslich
 SQL an. Gehoert in den Plan, der das Smoke-Skript scharf schaltet (01-10).
+
+**Status nach 01-07/01-08/01-09:** ⚠️ **umgangen, nicht geloest.**
+`tsconfig.json` schliesst `scripts` und `supabase` aus, deshalb ist
+`npm run typecheck` gruen. Die sieben Fehler im Smoke-Skript existieren
+unveraendert und tauchen wieder auf, sobald 01-10 das Skript scharf schaltet.
 
 ---
 
@@ -86,3 +94,45 @@ Sie gehoert nicht in den Lint-Umfang.
 
 **Nicht** von 01-04/01-05 verursacht. Gehoert in den Lint-/Typing-Plan
 (01-07 ff.).
+
+**Status nach 01-08:** ✅ **GESCHLOSSEN.** `supabase/.temp/**` und
+`supabase/.branches/**` sind in `eslint.config.mjs` ignoriert, die 27
+`any`-Befunde und der `prefer-const`-Fehler in `src/**` sind beseitigt.
+`npm run lint` → Exit 0 (0 Fehler, 11 Warnungen).
+
+---
+
+## D-5 — `restaurant-form.tsx` erfindet Bewertungen (Phase-2-Uebertrag)
+
+**Gefunden in:** Plan 01-08 (dort ausdruecklich als „nicht anfassen" gefuehrt).
+
+Zwei Stellen im Eingabe-Widget, beide durch den Scope-Fence Phase 2 zugewiesen:
+
+1. **Zeilen 119–131:** `restaurant?.rating_overall || 3` setzt beim Bearbeiten
+   eines importierten Restaurants **ohne** Bewertung stillschweigend eine `3`
+   und speichert sie beim naechsten Absenden fest. `|| 3` schluckt ausserdem
+   eine echte `0`. **Muss vor Phase 4 (Import) behoben sein.**
+2. **Zeile 82:** `RatingInput` rendert `{value}.0` — derselbe Bug, der in
+   `rating-display.tsx` behoben wurde. Heute harmlos (das Widget erzeugt nur
+   ganze Zahlen 1–5), zeigt aber `3.5.0`, sobald ein halb bewertetes
+   Restaurant bearbeitet wird. Mit dem Halbstern-Widget (RATE-01..05)
+   zwingend mitzuerledigen.
+
+---
+
+## D-6 — Admin-Mutationen pruefen `error` nicht (Phase-2-Uebertrag)
+
+**Gefunden in:** Plan 01-09 (dort per Scope-Fence ausdruecklich nicht ausgebaut).
+
+`approveUser` und `toggleAdmin` in `src/components/admin-user-list.tsx`
+verwerfen `error` und rufen `router.refresh()` auch nach einem Fehlschlag.
+Zwei stumme Pfade:
+
+- **RLS-Ablehnung bei UPDATE liefert 0 Zeilen und keinen Fehler** — ein
+  Nicht-Admin saehe ein stilles No-Op.
+- **`public.guard_profile_privileges()` wirft `42501`**, wenn ein Nicht-Admin
+  `role`/`is_approved` aendert. Der Fehler kaeme zurueck, wird aber verworfen.
+  Fuer den Admin-Pfad selbst folgenlos (`private.is_admin()` ist wahr).
+
+Vorbild fuer die Reparatur ist jetzt die geprueste `.rpc()`-Aufrufstelle in
+`src/app/admin/page.tsx`.

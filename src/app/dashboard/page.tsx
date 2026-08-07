@@ -32,9 +32,12 @@ export default async function DashboardPage({ searchParams }: Props) {
     redirect("/login");
   }
 
+  // Explizite Spaltenliste statt select("*"): seit Abschnitt 8 der Migration
+  // hat `authenticated` kein Tabellen-SELECT mehr auf profiles, sondern nur
+  // Spalten-GRANTs ohne `email`. SELECT * wuerde mit 42501 scheitern.
   const { data: profile } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, display_name, slug, is_approved")
     .eq("id", user.id)
     .single();
 
@@ -43,7 +46,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   }
 
   // Get or create tastebook
-  let { data: tastebook } = await supabase
+  const { data: tastebook } = await supabase
     .from("tastebooks")
     .select("*")
     .eq("owner_id", user.id)
@@ -75,32 +78,34 @@ export default async function DashboardPage({ searchParams }: Props) {
     : { data: [] };
 
   let activeRestaurants =
-    restaurants?.filter((r: any) => !r.archived_at) || [];
+    restaurants?.filter((r) => !r.archived_at) || [];
   const archivedRestaurants =
-    restaurants?.filter((r: any) => r.archived_at) || [];
+    restaurants?.filter((r) => r.archived_at) || [];
 
   // Apply search filter
   const searchQuery = sp.q?.toLowerCase() || "";
   if (searchQuery) {
-    activeRestaurants = activeRestaurants.filter((r: any) =>
+    activeRestaurants = activeRestaurants.filter((r) =>
       r.name.toLowerCase().includes(searchQuery)
     );
   }
 
   // Quick stats (from all active, not filtered)
-  const allActive = restaurants?.filter((r: any) => !r.archived_at) || [];
+  const allActive = restaurants?.filter((r) => !r.archived_at) || [];
   const totalRestaurants = allActive.length;
+  // Unbewertete Restaurants fallen aus Zaehler UND Nenner. Keine Koaleszenz auf 0 - das
+  // wuerde eine 0 erfinden und den Durchschnitt verfaelschen (RATE-05).
+  const rated = allActive.filter(
+    (r): r is typeof r & { rating_overall: number } => r.rating_overall !== null
+  );
   const avgRating =
-    totalRestaurants > 0
-      ? (
-          allActive.reduce(
-            (sum: number, r: any) => sum + r.rating_overall,
-            0
-          ) / totalRestaurants
-        ).toFixed(1)
+    rated.length > 0
+      ? (rated.reduce((sum, r) => sum + r.rating_overall, 0) / rated.length)
+          .toFixed(1)
+          .replace(".", ",")
       : "–";
   const favoriteCount = allActive.filter(
-    (r: any) => r.is_favorite
+    (r) => r.is_favorite
   ).length;
 
   return (
@@ -198,10 +203,10 @@ export default async function DashboardPage({ searchParams }: Props) {
               : `Aktive Restaurants (${activeRestaurants.length})`}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {activeRestaurants.map((r: any) => {
+            {activeRestaurants.map((r) => {
               const cuisines =
                 r.restaurant_cuisines
-                  ?.map((rc: any) => rc.cuisine_categories?.name)
+                  ?.map((rc) => rc.cuisine_categories?.name)
                   .filter(Boolean) || [];
               return (
                 <Card
@@ -280,7 +285,7 @@ export default async function DashboardPage({ searchParams }: Props) {
             Archiviert ({archivedRestaurants.length})
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {archivedRestaurants.map((r: any) => (
+            {archivedRestaurants.map((r) => (
               <Card key={r.id} className="opacity-50">
                 <CardContent className="flex items-center justify-between p-4">
                   <span className="text-sm">{r.name}</span>

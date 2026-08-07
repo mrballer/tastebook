@@ -26,11 +26,11 @@ interface RestaurantCardProps {
   slug: string;
   name: string;
   imageUrl: string | null;
-  ratingOverall: number;
-  ratingCuisine: number;
-  ratingService: number;
-  ratingAmbiance: number;
-  ratingPrice: number;
+  ratingOverall: number | null;
+  ratingCuisine: number | null;
+  ratingService: number | null;
+  ratingAmbiance: number | null;
+  ratingPrice: number | null;
   cuisines: string[];
   styles: string[];
   isFavorite: boolean;

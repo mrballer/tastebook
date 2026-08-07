@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { signup } from "./actions";
+import { generateSlug } from "@/lib/slug";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,24 +14,17 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-
-  function generateSlug(name: string) {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .trim();
-  }
+  const [slugTaken, setSlugTaken] = useState(false);
 
   async function handleSubmit(formData: FormData) {
     setError("");
     setLoading(true);
     const result = await signup(formData);
-    if (result?.error) {
+    if (result.error) {
       setError(result.error);
       setLoading(false);
     } else {
+      setSlugTaken(result.slugTaken === true);
       setSuccess(true);
     }
   }
@@ -42,9 +36,16 @@ export default function SignupPage() {
           <CardContent className="space-y-4 p-6 text-center">
             <h2 className="text-xl font-semibold">Registrierung erfolgreich!</h2>
             <p className="text-muted-foreground">
-              Bitte bestätige deine E-Mail-Adresse. Sobald ein Admin dein Konto
-              freigibt, kannst du dein Tastebook erstellen.
+              Sobald ein Admin dein Konto freigibt, kannst du dein Tastebook
+              erstellen.
             </p>
+            {slugTaken && (
+              <p className="text-sm text-muted-foreground">
+                Dein Wunsch-Link war schon vergeben. Wir haben dir einen leicht
+                abgewandelten Link zugewiesen – du siehst ihn nach der
+                Anmeldung in deinem Dashboard.
+              </p>
+            )}
             <Link href="/login" className={buttonVariants({})}>
               Zur Anmeldung
             </Link>
