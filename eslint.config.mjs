@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Von der Supabase-CLI erzeugte Artefakte (siehe supabase/.gitignore).
+    "supabase/.temp/**",
+    "supabase/.branches/**",
   ]),
 ]);
 

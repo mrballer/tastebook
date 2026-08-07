@@ -20,6 +20,7 @@
 --   5  Constraints und Indizes
 --   6  private-Helfer (security definer)
 --   7  Grants fuer das Schema private
+--   7b Tabellen-Grants fuer die API-Rollen
 --   8  E-Mail-Schutz und Admin-RPC
 --   9  Trigger-Funktionen und Trigger
 --  10  Seed-Daten
@@ -398,6 +399,70 @@ grant execute on all functions in schema private to authenticated;
 
 
 -- ============================================================================
+-- Abschnitt 7b — Tabellen-Grants fuer die API-Rollen
+-- ============================================================================
+-- RLS entscheidet ueber ZEILEN, GRANTs entscheiden darueber, ob eine Rolle die
+-- Tabelle ueberhaupt anfassen darf. Ohne DML-Grant ist jede Policy wirkungslos:
+-- PostgreSQL lehnt mit "42501: permission denied for table x" ab, BEVOR RLS
+-- ueberhaupt ausgewertet wird.
+--
+-- Diese Grants stehen bewusst EXPLIZIT hier und verlassen sich NICHT auf
+-- ALTER DEFAULT PRIVILEGES. Verifiziert gegen die lokale Supabase-Datenbank
+-- (postgres 17.6.1.156, CLI 2.111.0): die Default-ACL fuer Objekte, die die
+-- Rolle postgres in public anlegt, lautet dort
+--   anon=Dxtm  authenticated=Dxtm  service_role=Dxtm
+-- also nur TRUNCATE/REFERENCES/TRIGGER/MAINTAIN — KEIN SELECT/INSERT/UPDATE/
+-- DELETE. Ein "supabase gibt das schon automatisch" ist also falsch; ohne
+-- diesen Abschnitt ist die App nach dem Deploy komplett tot (anonyme Besucher
+-- sehen kein einziges Restaurant, Besitzer koennen nichts speichern).
+--
+-- Bewusst nach Bedarf statt "grant all": jede Zeile spiegelt genau eine Policy
+-- aus Abschnitt 12. Was keine Policy hat, bekommt auch kein Grant.
+-- supabase/tests/060-hygiene.sql friert diese Matrix ein.
+
+-- Lesen: alles oeffentlich ausser profiles (dort spaltenweise, Abschnitt 8).
+grant select on
+  public.tastebooks,
+  public.restaurants,
+  public.cuisine_categories,
+  public.style_categories,
+  public.tags,
+  public.restaurant_cuisines,
+  public.restaurant_styles,
+  public.restaurant_tags
+  to anon, authenticated;
+
+-- profiles: kein Tabellen-SELECT (Abschnitt 8), aber UPDATE fuer
+-- profiles_update_self und profiles_admin_all. Kein INSERT (Zeilen entstehen
+-- nur ueber handle_new_user), kein DELETE (ON DELETE CASCADE von auth.users).
+grant update on public.profiles to authenticated;
+
+-- tastebooks: insert/update fuer den Besitzer, delete nur ueber
+-- tastebooks_admin_all (RLS filtert, das Grant allein oeffnet nichts).
+grant insert, update, delete on public.tastebooks to authenticated;
+
+-- restaurants: insert/update fuer den Besitzer, delete ueber
+-- restaurants_admin_all.
+grant insert, update, delete on public.restaurants to authenticated;
+
+-- Taxonomien: nur cuisine_categories hat eine INSERT-Policy
+-- (cuisines_insert_approved_owner). style_categories und tags bleiben
+-- lesend — sie werden ausschliesslich ueber Migrationen gepflegt.
+grant insert on public.cuisine_categories to authenticated;
+
+-- Join-Tabellen: der Formularpfad macht delete-then-insert, kein update.
+grant insert, delete on
+  public.restaurant_cuisines,
+  public.restaurant_styles,
+  public.restaurant_tags
+  to authenticated;
+
+-- service_role umgeht RLS (BYPASSRLS), braucht aber trotzdem Tabellen-Grants.
+-- Die Rolle haengt am Secret Key und wird nie im Browser verwendet.
+grant all on all tables in schema public to service_role;
+
+
+-- ============================================================================
 -- Abschnitt 8 — E-Mail-Schutz und Admin-RPC
 -- ============================================================================
 -- RLS ist zeilen-, nicht spaltenbasiert. Der Schutz laeuft deshalb ueber
@@ -463,6 +528,41 @@ create trigger set_updated_at_tastebooks before update on public.tastebooks
   for each row execute function public.handle_updated_at();
 create trigger set_updated_at_restaurants before update on public.restaurants
   for each row execute function public.handle_updated_at();
+
+-- Schuetzt die Rechte-Spalten gegen Selbstbedienung.
+--
+-- Warum ein Trigger und keine Policy: RLS arbeitet zeilen-, nicht spaltenweise.
+-- "profiles_update_self" erlaubt einem Nutzer, seine eigene Zeile zu aendern —
+-- ohne diese Sperre koennte er dabei role = 'admin' und is_approved = true
+-- mitschicken und sich per einzelnem PATCH selbst zum Admin machen.
+--
+-- Spalten-GRANTs waeren die Alternative, wuerden aber auch dem Admin-Panel den
+-- Schreibzugriff nehmen. Der Trigger unterscheidet stattdessen nach Aufrufer:
+-- private.is_admin() ist fuer das Admin-Panel wahr und laesst die Aenderung zu.
+create or replace function public.guard_profile_privileges()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.role is distinct from old.role
+     or new.is_approved is distinct from old.is_approved then
+    -- auth.uid() is null bedeutet: kein Endnutzer-Kontext (postgres, Migration,
+    -- service_role, Seed). Diese Pfade sind bereits vertrauenswuerdig und
+    -- duerfen nicht blockiert werden — sonst scheitert schon das Anlegen des
+    -- ersten Admins. Geprueft wird ausschliesslich der angemeldete Nutzer.
+    if (select auth.uid()) is not null and not private.is_admin() then
+      raise exception 'Nur Admins duerfen role oder is_approved aendern.'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger guard_profile_privileges before update on public.profiles
+  for each row execute function public.guard_profile_privileges();
 
 -- Legt das Profil zur Registrierung an und loest FOUND-08: doppelte
 -- Wunsch-Slugs duerfen die Registrierung nicht scheitern lassen.
