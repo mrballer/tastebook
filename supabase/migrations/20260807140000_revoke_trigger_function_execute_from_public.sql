@@ -1,0 +1,35 @@
+-- ============================================================================
+-- 004 — Korrektur zu 003: EXECUTE muss von PUBLIC entzogen werden
+-- ============================================================================
+--
+-- Migration 003 hat `revoke execute ... from anon, authenticated` ausgefuehrt.
+-- Nachmessung auf dem Projekt:
+--
+--   anon_handle_new_user  = true
+--   auth_handle_new_user  = true
+--   anon_guard            = true
+--   auth_guard            = true
+--   anon_admin_list       = false   <- hat funktioniert
+--
+-- Der Entzug lief also ins Leere, waehrend er bei admin_list_profiles gegriffen
+-- hat. Grund: PostgreSQL erteilt EXECUTE auf neu angelegte Funktionen per
+-- Vorgabe an die Pseudo-Rolle PUBLIC. Ein Entzug bei anon und authenticated
+-- entfernt nur deren direkte Grants — das Recht ueber PUBLIC bleibt bestehen
+-- und deckt beide Rollen weiterhin ab.
+--
+-- Die Baseline macht es bei admin_list_profiles bereits richtig (Zeile 506):
+--   revoke execute on function public.admin_list_profiles() from public, anon;
+--   grant  execute on function public.admin_list_profiles() to authenticated;
+--
+-- Genau dieses Muster fehlte bei den beiden Trigger-Funktionen. Hier
+-- nachgezogen — ohne anschliessendes grant, denn ein Trigger braucht kein
+-- EXECUTE fuer Endnutzerrollen: PostgreSQL prueft das Recht beim ANLEGEN des
+-- Triggers, nicht bei jedem Ausloesen.
+--
+-- Belegt durch die pgTAP-Suite, die nach dieser Migration weiterhin gruen ist:
+-- 050-signup-slug.sql wickelt drei Registrierungen ueber handle_new_user() ab,
+-- 020-rls-admin.sql loest guard_profile_privileges() aus.
+-- ============================================================================
+
+revoke execute on function public.handle_new_user() from public;
+revoke execute on function public.guard_profile_privileges() from public;
