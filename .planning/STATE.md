@@ -91,7 +91,9 @@ Docker über **colima** (`colima start --cpu 4 --memory 6 --disk 40`). OrbStack 
 
 ## Offene Punkte für spätere Phasen
 
-Siehe `.planning/phases/01-fundament-go-live/deferred-items.md`. Besonders **D-5**: `restaurant-form.tsx` setzt bei fehlender Bewertung stillschweigend eine 3 (`|| 3`) und `RatingInput` rendert `{value}.0`. Gehört zu Phase 2 — **muss aber zwingend vor dem Import in Phase 4 gefixt sein**, sonst erfindet der Import Bewertungen.
+Siehe `.planning/phases/01-fundament-go-live/deferred-items.md`.
+
+**D-5 ist am 2026-08-09 erledigt** (Quick-Task 260809-qbn, aus Phase 2 vorgezogen): Das Formular belegt Bewertungen nicht mehr mit einer erfundenen 3 vor, `RatingInput` nimmt `number | null` und zeigt `–`. Damit kann der Import in Phase 4 keine falschen Bewertungen erben. Halbe Sterne bleiben Phase 2.
 
 ## Performance Metrics
 
@@ -155,6 +157,7 @@ None yet.
 | ID | Task | Datum | Umfang |
 |----|------|-------|--------|
 | 260809-n3n | Infrastruktur-Auflage korrigiert: bestehende Accounts, neue Projekte | 2026-08-09 | Doku (5 Dateien) |
+| 260809-qbn | Restaurant-Formular: echte Fehlermeldungen, URL-Normalisierung, optionale Felder, **D-5 erledigt** | 2026-08-09 | Code (`restaurant-form.tsx`) |
 
 ## Deferred Items
 

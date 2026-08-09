@@ -102,7 +102,13 @@ Sie gehoert nicht in den Lint-Umfang.
 
 ---
 
-## D-5 — `restaurant-form.tsx` erfindet Bewertungen (Phase-2-Uebertrag)
+## D-5 — `restaurant-form.tsx` erfindet Bewertungen (Phase-2-Uebertrag) — **ERLEDIGT 2026-08-09**
+
+**Behoben in Quick-Task `260809-qbn`**, vorgezogen aus Phase 2: Die Vorbelegung ist
+jetzt `?? null` statt `|| 3`, `RatingInput` nimmt `number | null`, ein zweiter Klick auf
+denselben Stern entfernt die Bewertung wieder, und die Anzeige zeigt `–` statt `{value}.0`.
+Anlass war ein realer Nutzungsfall: der User konnte kein Restaurant anlegen und wollte
+alle nicht zwingenden Felder optional haben. Die halben Sterne bleiben Phase 2.
 
 **Gefunden in:** Plan 01-08 (dort ausdruecklich als „nicht anfassen" gefuehrt).
 

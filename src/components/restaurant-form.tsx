@@ -29,8 +29,8 @@ interface RestaurantData {
   is_favorite: boolean;
   is_closed: boolean;
   // Nullable seit FOUND-03: importierte Restaurants koennen unbewertet sein.
-  // ACHTUNG Phase-2-Uebertrag: die Initialisierung unten faellt per `|| 3`
-  // auf eine erfundene 3 zurueck. Muss vor Phase 4 (Import) behoben sein.
+  // Die Initialisierung unten uebernimmt NULL jetzt unveraendert (D-5 behoben,
+  // Quick-Task 260809-qbn) - das Formular erfindet keine Bewertungen mehr.
   rating_overall: number | null;
   rating_cuisine: number | null;
   rating_service: number | null;
@@ -50,6 +50,51 @@ interface RestaurantFormProps {
   restaurant?: RestaurantData;
 }
 
+// Supabase wirft bei `throw error` einen PostgrestError: ein einfaches Objekt
+// mit { message, details, hint, code } - KEIN Error-Exemplar. Ein `err instanceof
+// Error`-Test ist deshalb immer falsch und verwarf bis zum 2026-08-09 jede echte
+// Meldung zugunsten eines nichtssagenden Platzhalters. StorageError verhaelt sich
+// genauso. Darum wird hier auf die Form geprueft, nicht auf den Typ.
+function describeError(err: unknown, fallback: string): string {
+  if (typeof err === "object" && err !== null) {
+    const e = err as {
+      message?: unknown;
+      details?: unknown;
+      hint?: unknown;
+      code?: unknown;
+    };
+    const parts = [e.message, e.details, e.hint]
+      .filter((p): p is string => typeof p === "string" && p.trim() !== "")
+      // Supabase wiederholt die message haeufig in details.
+      .filter((p, i, all) => all.indexOf(p) === i);
+    if (parts.length > 0) {
+      const code = typeof e.code === "string" && e.code ? ` (${e.code})` : "";
+      return parts.join(" — ") + code;
+    }
+  }
+  if (typeof err === "string" && err.trim() !== "") return err;
+  return fallback;
+}
+
+// Die Datenbank verlangt bei website und google_maps_url zwingend ein Schema
+// (check ... ~* '^https?://', schuetzt gegen javascript:-URIs auf allen drei
+// Schreibpfaden). Wer "www.pizzeria.de" eintippt, lief bisher in einen
+// Constraint-Fehler. Statt die Regel aufzuweichen, ergaenzen wir das Schema.
+function normalizeUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  // Ein fremdes Schema (mailto:, javascript:, ftp:) wird NICHT still zu https://
+  // umgebogen - das wuerde die Absicht des Nutzers verfaelschen. Es geht
+  // unveraendert an die Datenbank, die es dann sichtbar ablehnt.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+// Eine fehlende Bewertung ist keine 0 - dieselbe Idiomatik wie in
+// rating-display.tsx, das den en-dash schon verwendet.
+const NO_RATING = "–";
+
 function RatingInput({
   label,
   emoji,
@@ -58,8 +103,8 @@ function RatingInput({
 }: {
   label: string;
   emoji: string;
-  value: number;
-  onChange: (v: number) => void;
+  value: number | null;
+  onChange: (v: number | null) => void;
 }) {
   const [hover, setHover] = useState(0);
 
@@ -71,18 +116,26 @@ function RatingInput({
           <button
             key={n}
             type="button"
-            onClick={() => onChange(n)}
+            // Nochmal auf denselben Stern: Bewertung wieder entfernen. Das ist
+            // die einzige Moeglichkeit, eine gesetzte Bewertung loszuwerden -
+            // sonst waere sie nach dem ersten Klick unwiderruflich.
+            onClick={() => onChange(value === n ? null : n)}
             onMouseEnter={() => setHover(n)}
             onMouseLeave={() => setHover(0)}
+            aria-label={
+              value === n
+                ? `${label}: Bewertung ${n} entfernen`
+                : `${label}: ${n} von 5`
+            }
             className={`text-xl transition-all hover:scale-110 ${
-              n <= (hover || value) ? "opacity-100" : "opacity-20"
+              n <= (hover || value || 0) ? "opacity-100" : "opacity-20"
             }`}
           >
             {emoji}
           </button>
         ))}
         <span className="ml-1.5 self-center text-sm font-semibold text-muted-foreground">
-          {value}.0
+          {value === null ? NO_RATING : `${value},0`}
         </span>
       </div>
     </div>
@@ -115,20 +168,23 @@ export function RestaurantForm({
     restaurant?.is_favorite || false
   );
   const [isClosed, setIsClosed] = useState(restaurant?.is_closed || false);
-  const [ratingOverall, setRatingOverall] = useState(
-    restaurant?.rating_overall || 3
+  // `??` statt `||`: eine echte 0 gaebe es zwar nicht (der CHECK laesst nur
+  // 1..5 zu), aber `|| 3` machte aus jedem NULL eine erfundene 3 - und genau
+  // das durfte der Import in Phase 4 nie erben (D-5).
+  const [ratingOverall, setRatingOverall] = useState<number | null>(
+    restaurant?.rating_overall ?? null
   );
-  const [ratingCuisine, setRatingCuisine] = useState(
-    restaurant?.rating_cuisine || 3
+  const [ratingCuisine, setRatingCuisine] = useState<number | null>(
+    restaurant?.rating_cuisine ?? null
   );
-  const [ratingService, setRatingService] = useState(
-    restaurant?.rating_service || 3
+  const [ratingService, setRatingService] = useState<number | null>(
+    restaurant?.rating_service ?? null
   );
-  const [ratingAmbiance, setRatingAmbiance] = useState(
-    restaurant?.rating_ambiance || 3
+  const [ratingAmbiance, setRatingAmbiance] = useState<number | null>(
+    restaurant?.rating_ambiance ?? null
   );
-  const [ratingPrice, setRatingPrice] = useState(
-    restaurant?.rating_price || 3
+  const [ratingPrice, setRatingPrice] = useState<number | null>(
+    restaurant?.rating_price ?? null
   );
   const [selectedCuisines, setSelectedCuisines] = useState<string[]>(
     restaurant?.cuisine_ids || []
@@ -161,15 +217,25 @@ export function RestaurantForm({
       .insert({ name: newCuisine.trim() })
       .select("id")
       .single();
+    if (error) {
+      setError(describeError(error, "Küchenkategorie konnte nicht angelegt werden."));
+      return;
+    }
     if (data) {
       setSelectedCuisines([...selectedCuisines, data.id]);
       cuisines.push({ id: data.id, name: newCuisine.trim() });
       setNewCuisine("");
+      setError("");
     }
   }
 
-  async function uploadImage(restaurantId: string): Promise<string | null> {
-    if (!imageFile) return restaurant?.image_url || null;
+  // Gibt den Fehler mit zurueck statt ihn zu verschlucken: ein fehlgeschlagener
+  // Upload sah bisher aus wie ein erfolgreicher Speichervorgang ohne Bild.
+  async function uploadImage(
+    restaurantId: string
+  ): Promise<{ url: string | null; error: unknown }> {
+    const current = restaurant?.image_url || null;
+    if (!imageFile) return { url: current, error: null };
 
     const ext = imageFile.name.split(".").pop();
     const path = `${tastebookId}/${restaurantId}.${ext}`;
@@ -178,24 +244,22 @@ export function RestaurantForm({
       .from("restaurant-images")
       .upload(path, imageFile, { upsert: true });
 
-    if (error) return restaurant?.image_url || null;
+    if (error) return { url: current, error };
 
     const {
       data: { publicUrl },
     } = supabase.storage.from("restaurant-images").getPublicUrl(path);
 
-    return publicUrl;
+    return { url: publicUrl, error: null };
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
 
-    if (selectedCuisines.length === 0) {
-      setError("Bitte mindestens eine Küchenkategorie auswählen.");
-      return;
-    }
-
+    // Bewusst keine Pflichtfelder ausser dem Namen: Kuechenkategorie,
+    // Bewertungen und alle Zusatzangaben sind optional. Die Datenbank erlaubt
+    // sie leer, und erzwungene Felder fuehren nur zu erfundenen Daten.
     setLoading(true);
 
     try {
@@ -203,11 +267,11 @@ export function RestaurantForm({
 
       const restaurantData = {
         tastebook_id: tastebookId,
-        name,
-        address: address || null,
-        google_maps_url: googleMapsUrl || null,
-        website: website || null,
-        notes: notes || null,
+        name: name.trim(),
+        address: address.trim() || null,
+        google_maps_url: normalizeUrl(googleMapsUrl),
+        website: normalizeUrl(website),
+        notes: notes.trim() || null,
         visit_count: visitCount,
         last_visited_at: lastVisited || null,
         is_favorite: isFavorite,
@@ -236,64 +300,91 @@ export function RestaurantForm({
       }
 
       // Upload image
-      const imageUrl = await uploadImage(restaurantId!);
+      const { url: imageUrl, error: uploadError } = await uploadImage(
+        restaurantId!
+      );
+      // Das Restaurant steht bereits in der Datenbank. Ein fehlgeschlagener
+      // Upload darf es nicht zurueckrollen - aber er muss sichtbar sein, statt
+      // als "gespeichert, nur ohne Bild" durchzugehen.
+      if (uploadError) {
+        setError(
+          describeError(
+            uploadError,
+            "Das Bild konnte nicht hochgeladen werden."
+          ) + " — Das Restaurant selbst wurde gespeichert."
+        );
+        setLoading(false);
+        return;
+      }
       if (imageUrl !== (restaurant?.image_url || null)) {
-        await supabase
+        const { error } = await supabase
           .from("restaurants")
           .update({ image_url: imageUrl })
           .eq("id", restaurantId!);
+        if (error) throw error;
       }
 
-      // Update cuisines
-      await supabase
+      // Cuisines / Styles / Tags: delete-then-insert. Leere Auswahl ist
+      // zulaessig - dann bleibt nach dem Loeschen schlicht nichts uebrig.
+      //
+      // Bewusst dreimal ausgeschrieben statt ueber eine Schleife mit
+      // Tabellennamen als String: `supabase.from()` erwartet ein Literal aus
+      // der Union der Tabellennamen. Eine generische Schleife erzwaenge `any`
+      // und haette die Typisierung aus Plan 01-07 wieder aufgegeben.
+      const failed = (label: string, err: unknown) =>
+        new Error(
+          `${label} konnten nicht gespeichert werden: ${describeError(err, "unbekannter Fehler")}`
+        );
+
+      const delCuisines = await supabase
         .from("restaurant_cuisines")
         .delete()
         .eq("restaurant_id", restaurantId!);
+      if (delCuisines.error) throw failed("Küchen", delCuisines.error);
       if (selectedCuisines.length > 0) {
-        await supabase.from("restaurant_cuisines").insert(
+        const { error } = await supabase.from("restaurant_cuisines").insert(
           selectedCuisines.map((cid) => ({
             restaurant_id: restaurantId!,
             cuisine_id: cid,
           }))
         );
+        if (error) throw failed("Küchen", error);
       }
 
-      // Update styles
-      await supabase
+      const delStyles = await supabase
         .from("restaurant_styles")
         .delete()
         .eq("restaurant_id", restaurantId!);
+      if (delStyles.error) throw failed("Stile", delStyles.error);
       if (selectedStyles.length > 0) {
-        await supabase.from("restaurant_styles").insert(
+        const { error } = await supabase.from("restaurant_styles").insert(
           selectedStyles.map((sid) => ({
             restaurant_id: restaurantId!,
             style_id: sid,
           }))
         );
+        if (error) throw failed("Stile", error);
       }
 
-      // Update tags
-      await supabase
+      const delTags = await supabase
         .from("restaurant_tags")
         .delete()
         .eq("restaurant_id", restaurantId!);
+      if (delTags.error) throw failed("Tags", delTags.error);
       if (selectedTags.length > 0) {
-        await supabase.from("restaurant_tags").insert(
+        const { error } = await supabase.from("restaurant_tags").insert(
           selectedTags.map((tid) => ({
             restaurant_id: restaurantId!,
             tag_id: tid,
           }))
         );
+        if (error) throw failed("Tags", error);
       }
 
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : "Ein Fehler ist aufgetreten.";
-      setError(message);
+      setError(describeError(err, "Ein unbekannter Fehler ist aufgetreten."));
       setLoading(false);
     }
   }
@@ -478,6 +569,8 @@ export function RestaurantForm({
               <Label htmlFor="maps">Google Maps Link</Label>
               <Input
                 id="maps"
+                inputMode="url"
+                placeholder="maps.google.com/..."
                 value={googleMapsUrl}
                 onChange={(e) => setGoogleMapsUrl(e.target.value)}
               />
@@ -486,6 +579,8 @@ export function RestaurantForm({
               <Label htmlFor="website">Website</Label>
               <Input
                 id="website"
+                inputMode="url"
+                placeholder="www.beispiel.de"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
               />
