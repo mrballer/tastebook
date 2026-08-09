@@ -11,15 +11,33 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 
 Phase: 1 of 6 (Fundament & Go-Live)
 Plan: **10 von 11 abgeschlossen** (01-01 … 01-09 + 01-06). Offen: 01-10 (Vercel) und 01-11 (Deployment + Abnahme)
-Status: Wartet auf Vercel-Konto des Users
-Last activity: 2026-08-07 — Schema auf das echte Supabase-Projekt gepusht und mit fünf Signalen verifiziert
+Status: Bereit für 01-10 — Vercel-CLI ist autorisiert, kein externer Blocker mehr offen
+Last activity: 2026-08-09 — Vercel-Login gegen den bestehenden Account, 24 Commits nach origin/main gepusht, Infrastruktur-Auflage korrigiert
 
 Progress: [█████████░] 91% (Phase 1)
 
 ## Live-Infrastruktur (Stand 2026-08-07)
 
-**Supabase-Projekt:** `rlakdlswmtvukvzzotry` · Name `tastebook` · Region `eu-central-1` (Frankfurt) · verknüpft
-**Vercel:** noch nicht angelegt — der User macht das Konto, danach `vercel login`
+**Grundregel:** Bestehende Accounts, neue **Projekte**. Die Isolationsgrenze ist das Projekt, nicht der Account (Entscheidung 2026-08-09, siehe PROJECT.md Key Decisions).
+
+**Supabase:** Org `HNLabs` (`mriyehlbgnmzjhmpblgk`) · Projekt `rlakdlswmtvukvzzotry` / `tastebook` · Region `eu-central-1` (Frankfurt) · verknüpft. Daneben liegt `socialboard` — unberührt.
+**Vercel:** Account `hnkelbs-9595` · Team `hnl-abs` (HNLabs) · Projekt `tastebook` (`prj_OUAqT0P3HDNqCHFRsGvHwN70XEP4`, angelegt 2026-08-07) · CLI seit 2026-08-09 autorisiert · per Git-Integration an `github.com/mrballer/tastebook` gebunden. **Repo ist noch nicht verlinkt** (`.vercel/` fehlt) — Task 3 von Plan 01-10.
+
+### Fehlgeschlagener Erst-Deploy vom 2026-08-07 — Ursachen
+
+`https://tastebook-qfgcryt14-hnl-abs.vercel.app` · Status Error nach 36s:
+
+```
+Error: @supabase/ssr: Your project's URL and API key are required
+Export encountered an error on /_not-found/page — exiting the build
+```
+
+| # | Ursache | Stand |
+|---|---------|-------|
+| a | Env-Vars im Vercel-Projekt fehlen vollständig | **offen** → Task 3 von 01-10 (6 Aufrufe) |
+| b | `origin/main` war 24 Commits hinterher — Vercel klonte den Stand vor der gesamten Phase-1-Arbeit | **behoben 2026-08-09** (`5cd1db0..a4a3a1a` gepusht) |
+
+Beweis für (b): der Build meldete `tastebook-temp@0.1.0`; auf `tastebook` umbenannt wurde in Commit `36e9fb0` (Plan 01-01). Der rohe `@supabase/ssr`-Fehler statt der benannten Meldung aus `src/lib/env.ts` bestätigt es — die Env-Validierung war im deployten Stand noch nicht enthalten. Kein Mangel an Erfolgskriterium 5.
 
 ### Verbindung zur Datenbank — WICHTIG
 
@@ -57,8 +75,8 @@ npm run typecheck / lint / build        -> alle Exit 0
 
 ## Nächste Schritte (01-10, 01-11)
 
-1. `vercel login` (User-Aktion, ggf. in echter Terminal-App wegen fehlendem TTY)
-2. `vercel link --project tastebook --yes`
+1. ~~`vercel login`~~ — erledigt 2026-08-09, Account `hnkelbs-9595`, Scope `hnl-abs`
+2. `vercel link --project tastebook --yes --scope hnl-abs` — **verlinken, nicht anlegen**; das Projekt existiert bereits
 3. Env-Vars für **alle drei** Umgebungen setzen — 6 Aufrufe (`production`, `preview`, `development`) für `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nur Production zu setzen bricht jeden Vorschau-Branch.
 4. `vercel deploy --prod --yes`
 5. Bundle-Check: `grep -ro "supabase\.co" .next/static | sort -u` → nur die neue Projekt-Ref, kein `sb_secret`
@@ -116,7 +134,7 @@ None yet.
 
 **Offen:**
 
-- **Extern, Phase 1:** Vercel-Konto fehlt noch. Supabase ist erledigt (Projekt `rlakdlswmtvukvzzotry`, Frankfurt, Schema gepusht und verifiziert).
+- **Phase 1, offen:** Env-Vars im Vercel-Projekt setzen (6 Aufrufe: 2 Keys × production/preview/development). Bis dahin scheitert jeder Deploy im Prerender von `/_not-found`. Kein externer Blocker — Task 3 von Plan 01-10.
 - **Extern, Phase 1, ungeprüft:** Ob der User im Supabase-Dashboard „Confirm email" ausgeschaltet und die JWT-Schlüssel migriert hat, ist **nicht verifiziert**. Ohne ersteres bekommt der Kollege nie eine Bestätigungsmail (Supabase liefert nur an Teammitglieder, 2 Mails/Stunde) und Erfolgskriterium 1 scheitert. Vor der Abnahme prüfen.
 - **Extern, Phase 4:** Die PowerPoint-Datei des Kollegen liegt noch nicht vor. Nur die Extraktionsstufe ist blockiert; Vorlage/Validierung/Ladeprogramm sind vorab baubar.
 - **Phase 4, offen:** DATA-07 verlangt automatisches Anlegen von Küchen/Stilen/Tags, die Recherche rät davon ab (Taxonomie-Verschmutzung). Bei der Planung zu klären.
@@ -126,6 +144,14 @@ None yet.
 - ~~Neue Supabase-Projekte vergeben keine `anon`-Keys mehr~~ → auf `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` umgestellt, kein `ANON_KEY` mehr in `src/`.
 - ~~`001_initial_schema.sql` fehlt das Zeitstempel-Präfix~~ → durch die Baseline `20260807000000_initial_schema.sql` ersetzt. Nachtrag: Der befürchtete „Silent Skip" existiert in CLI 2.111.0 gar nicht (RESEARCH §0 K-1); die Umbenennung war trotzdem richtig, und die Verifikation prüft jetzt positiv statt auf einen Skip zu warten.
 - ~~REQUIREMENTS.md nannte 44 v1-Anforderungen~~ → auf 47 korrigiert (FOUND-10 fehlte in der Zählung).
+- ~~Vercel-Konto fehlt~~ → aufgelöst 2026-08-09. Die Auflage „neuer Account" war eine wörtlich aus dem Kickoff übernommene Aussage ohne festgehaltene technische Begründung und meinte die alten *Projekte*. Supabase war bereits so gelöst. Neue Regel: bestehende Accounts, neue Projekte.
+- ~~`origin/main` 24 Commits hinter lokal~~ → gepusht am 2026-08-09 (`5cd1db0..a4a3a1a`), Fast-Forward.
+
+## Quick Tasks Completed
+
+| ID | Task | Datum | Umfang |
+|----|------|-------|--------|
+| 260809-n3n | Infrastruktur-Auflage korrigiert: bestehende Accounts, neue Projekte | 2026-08-09 | Doku (5 Dateien) |
 
 ## Deferred Items
 
@@ -137,7 +163,8 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-08-07
-Stopped at: Plan 01-06 abgeschlossen — Schema auf dem echten Supabase-Projekt, mit fünf Signalen verifiziert, zwei Sicherheitslücken geschlossen. Arbeitsbaum sauber, alles committet.
-Resume: Der User legt das Vercel-Konto an und liefert den Login. Danach Plan 01-10 (verknüpfen, 6 Env-Var-Aufrufe, Build-Gate) und 01-11 (Deployment + End-to-End-Abnahme).
+Last session: 2026-08-09
+Stopped at: Vercel-CLI autorisiert (`hnkelbs-9595`, Scope `hnl-abs`), 24 Commits nach `origin/main` gepusht, Infrastruktur-Auflage korrigiert (Quick-Task 260809-n3n). Der externe Blocker ist weg.
+Resume: Plan 01-10 ab Task 3 — `vercel link` (Projekt existiert bereits), 6 Env-Var-Aufrufe, Typ-Gegenprobe `--linked` vs. `--local`, Build-Gate. Danach 01-11 (Deployment + End-to-End-Abnahme).
 Erste Handlung nach dem Kontextwechsel: `.planning/STATE.md` und `.planning/phases/01-fundament-go-live/01-06-SUMMARY.md` lesen — dort stehen die Pooler-Verbindung, die Passwort-Falle und die Beweislage.
+Offen beim User: „Confirm email" im Supabase-Dashboard ausschalten (https://supabase.com/dashboard/project/rlakdlswmtvukvzzotry/auth/providers) — blockiert die Abnahme, nicht das Deployment.

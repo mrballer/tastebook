@@ -63,7 +63,7 @@ Tastebook ist eine Web-Plattform, auf der Menschen ihr persönliches Restaurant-
 ### Constraints
 
 - **Tech stack**: Bestehenden Stack behalten (Next.js 16 / React 19 / Tailwind 4 / shadcn / Supabase) — Analyse vom 2026-08-06 ergab: Rewrite bringt keinen Mehrwert
-- **Infrastruktur**: Neues Supabase-Projekt + neuer Vercel-Account zwingend — die alten sind anderweitig belegt
+- **Infrastruktur**: Neues Supabase-**Projekt** + neues Vercel-**Projekt** zwingend — die alten Projekte sind anderweitig belegt. Die **Accounts bleiben die bestehenden**: Supabase-Org HNLabs, Vercel-Team `hnl-abs` (HNLabs). Regel für die Zukunft: ein Account pro Dienst, ein Projekt pro Produkt — die Isolationsgrenze ist das Projekt, nicht der Account (korrigiert 2026-08-09)
 - **Sequenzierung**: Halbe-Sterne-Umbau muss vor dem großen Import abgeschlossen sein — sonst doppelte Datenmigration der 400+ Datensätze
 - **Import**: Einmaliger Vorgang über Spreadsheet/CSV — danach ausschließlich Online-Pflege durch den Kollegen
 - **Abhängigkeit**: PowerPoint-Datei liegt noch nicht vor — Import-Phase kann geplant, aber erst nach Erhalt ausgeführt werden

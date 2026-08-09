@@ -87,7 +87,7 @@ created: 2026-08-07
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
 | Supabase-Projekt anlegen, Region Frankfurt, JWT-Signaturschlüssel migrieren, „Confirm email" deaktivieren | DEPL-01 | Dashboard-Aktionen, kein CLI-Äquivalent für Projekterstellung | RESEARCH §11 Schritte 1–4 |
-| Vercel-Konto anlegen | DEPL-03 | Kontoerstellung | RESEARCH §11 Schritt 14 |
+| Vercel-CLI autorisieren (`vercel login`, bestehender Account, Scope `hnl-abs`) | DEPL-03 | Geräte-Flow braucht den Browser, kein reines CLI-Äquivalent. Kontoerstellung entfällt — korrigiert 2026-08-09 | RESEARCH §11 Schritt 14 |
 | Kompletter End-to-End-Durchlauf auf der deployten URL | Erfolgskriterium 1 | Bild-Upload und Browserverhalten sind nicht sinnvoll automatisierbar in dieser Phase | RESEARCH §12 „End-to-End-Smoke-Test", 10 Schritte |
 | Archivierter Direktlink im privaten Fenster | BROW-08 | Browser-Session-Verhalten | Privates Fenster → Detail-URL → muss 404 liefern |
 

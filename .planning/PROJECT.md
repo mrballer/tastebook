@@ -51,13 +51,13 @@ Das Tastebook des Kollegen — 400+ getestete Restaurants mit seinen persönlich
 - **Kritischer Blocker:** Die Admin-RLS-Policies in `supabase/migrations/001_initial_schema.sql:210-221` referenzieren `profiles` innerhalb von Policies auf `profiles` → Postgres-Endlos-Rekursion zur Laufzeit. Muss vor jedem Deployment gefixt sein.
 - **Weitere bekannte Baustellen** (Details in `.planning/codebase/CONCERNS.md`): untypisierte Supabase-Clients (27× `any`), keine Pagination, Signup-Slug-Race, offene Storage-Policies, archivierte Restaurants per Direktlink öffentlich, keine Tests, Auth-Checks pro Seite dupliziert statt zentral.
 - **Datenquelle:** PowerPoint-Präsentation des Kollegen; Bewertungen teilweise als Bilder eingebettet, frühere Extraktionsversuche funktionierten nur teilweise. Die Datei muss noch vom Kollegen besorgt werden — Extraktion startet, sobald sie vorliegt.
-- **Infrastruktur:** Die bisherigen Supabase-/Vercel-Accounts sind anderweitig belegt und nicht mehr nutzbar → komplett frisches Setup. Gesamte Kopplung: 2 Env-Vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) + 1 Migrationsdatei.
+- **Infrastruktur:** Die bisherigen Supabase-/Vercel-*Projekte* sind anderweitig belegt und nicht mehr nutzbar → frische Projekte. Die **Accounts bleiben die bestehenden** (Supabase-Org HNLabs, Vercel-Team `hnl-abs`/HNLabs) — korrigiert am 2026-08-09, ursprünglich war hier pauschal von „Accounts" die Rede, ohne dass eine technische Begründung festgehalten war. Die Isolationsgrenze ist das Projekt, nicht der Account. Gesamte Kopplung: 2 Env-Vars (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) + Migrationsdateien.
 - **Beteiligte:** Der User baut die Plattform; der Kollege (privater Restaurant-Tester) ist Erst-Nutzer und Content-Owner, pflegt nach dem Import alles selbst online.
 
 ## Constraints
 
 - **Tech stack**: Bestehenden Stack behalten (Next.js 16 / React 19 / Tailwind 4 / shadcn / Supabase) — Analyse vom 2026-08-06 ergab: Rewrite bringt keinen Mehrwert
-- **Infrastruktur**: Neues Supabase-Projekt + neuer Vercel-Account zwingend — die alten sind anderweitig belegt
+- **Infrastruktur**: Neues Supabase-**Projekt** + neues Vercel-**Projekt** zwingend — die alten Projekte sind anderweitig belegt. Die Accounts sind die bestehenden: Supabase-Org HNLabs, Vercel-Team `hnl-abs` (HNLabs)
 - **Sequenzierung**: Halbe-Sterne-Umbau muss vor dem großen Import abgeschlossen sein — sonst doppelte Datenmigration der 400+ Datensätze
 - **Import**: Einmaliger Vorgang über Spreadsheet/CSV — danach ausschließlich Online-Pflege durch den Kollegen
 - **Abhängigkeit**: PowerPoint-Datei liegt noch nicht vor — Import-Phase kann geplant, aber erst nach Erhalt ausgeführt werden
@@ -73,6 +73,7 @@ Das Tastebook des Kollegen — 400+ getestete Restaurants mit seinen persönlich
 | Bewertungen dürfen leer sein (DB), sind aber beim Neuanlegen Pflicht (Formular) | Import aus der PowerPoint hat Lücken; neue Einträge sollen vollständig sein | — Pending |
 | Bewertungsfilter als „ab N Sternen" (5 Buttons) statt 9 exakter Stufen | Übersichtlich auf dem Handy, 9 Buttons wären Kleinkram | — Pending |
 | Eigenständiges Supabase-Projekt statt Vercel-Marketplace-Integration | Volle Kontrolle, getrennte Abrechnung, jederzeit von Vercel lösbar | — Pending |
+| Bestehende Accounts (Vercel + Supabase), neue **Projekte** statt neuer Accounts | Die Isolationsgrenze ist das Projekt, nicht der Account: Env-Vars, DB, Storage und Domain sind pro Projekt getrennt; das Login-Token liegt pro Maschine, die Projektbindung pro Repo-Verzeichnis (`supabase/.temp/project-ref`, `.vercel/project.json`, beide gitignored). Supabase war bereits so umgesetzt (`tastebook` + `socialboard` in der Org HNLabs) — Vercel folgt demselben Muster im Team `hnl-abs`. Für die ursprüngliche Auflage „neuer Account" war keine technische Begründung festgehalten. | Decided 2026-08-09 |
 | Import-Vorlage erfasst zusätzlich: Besuchsdatum, „würde wieder hingehen" | Jetzt praktisch kostenlos, nach dem Import ~400 manuelle Nachträge | — Pending |
 | Import einmalig (Spreadsheet → Import), danach Online-Pflege | Kollege arbeitet nach Go-Live direkt im Tastebook | — Pending |
 | Design-Entscheidung über 2–3 klickbare Mockup-Richtungen | User + Kollege entscheiden gemeinsam auf sichtbarer Grundlage | — Pending |
