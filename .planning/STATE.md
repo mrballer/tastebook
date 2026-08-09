@@ -78,12 +78,24 @@ npm run typecheck / lint / build        -> alle Exit 0
 Erledigt am 2026-08-09: `vercel login`, `vercel link`, 6 Env-Vars, Typ-Gegenprobe,
 Build-Gate, Bundle-Check, Production-Deploy, Deployment-Protection aus, `npm run smoke`.
 
-Offen — die manuelle Abnahme nach `01-RESEARCH.md` §12 auf https://tastebook-hnl-abs.vercel.app:
+Abnahme nach `01-RESEARCH.md` §12 auf https://tastebook-hnl-abs.vercel.app:
 
-1. **Vorher:** „Confirm email" im Supabase-Dashboard ausschalten (sonst scheitert Schritt 2)
-2. Registrieren → Admin-Freigabe → Tastebook anlegen → Restaurant anlegen → Bild hochladen → öffentliche Tastebook-Seite
-3. Archiviertes Restaurant über den Direktlink im **privaten Fenster** aufrufen → muss 404 liefern, für den Besitzer weiterhin sichtbar
-4. Upload in einen **fremden** Bildordner → muss abgewiesen werden
+| Schritt | Stand |
+|---|---|
+| „Confirm email" ausgeschaltet | ✅ 2026-08-09 |
+| Registrierung | ✅ `nedim.ferchichi@gmail.com`, Slug `nedim` |
+| Erster Admin | ✅ einmalig per SQL gesetzt (`role='admin'`, `is_approved=true`) — Henne-Ei, es gab noch keinen Admin zum Freigeben |
+| Tastebook anlegen | ✅ `bac01252-e6a8-4f81-b085-e321bed0b283` |
+| Restaurant anlegen | ✅ 2026-08-09 nach Quick-Task 260809-qbn — vorher blockiert, siehe dort |
+| Gleichzeitige Registrierungen | ✅ `npm run smoke` |
+| **Bild hochladen** | offen |
+| **Admin-Freigabe eines zweiten Nutzers** | offen — bisher nur der per SQL gesetzte Admin |
+| **Archivierter Direktlink im privaten Fenster** (muss 404 sein) | offen |
+| **Upload in einen fremden Bildordner** (muss abgewiesen werden) | offen |
+
+**Henne-Ei für die Zukunft:** Der allererste Admin eines frischen Projekts muss per SQL
+gesetzt werden — die Freigabe-Oberfläche setzt einen bestehenden Admin voraus. Bei einem
+erneuten Aufsetzen ist das der erste Schritt nach der ersten Registrierung.
 
 ## Laufzeitumgebung
 
@@ -170,7 +182,10 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-08-09
-Stopped at: Vercel-CLI autorisiert (`hnkelbs-9595`, Scope `hnl-abs`), 24 Commits nach `origin/main` gepusht, Infrastruktur-Auflage korrigiert (Quick-Task 260809-n3n). Der externe Blocker ist weg.
-Resume: Plan 01-10 ab Task 3 — `vercel link` (Projekt existiert bereits), 6 Env-Var-Aufrufe, Typ-Gegenprobe `--linked` vs. `--local`, Build-Gate. Danach 01-11 (Deployment + End-to-End-Abnahme).
-Erste Handlung nach dem Kontextwechsel: `.planning/STATE.md` und `.planning/phases/01-fundament-go-live/01-06-SUMMARY.md` lesen — dort stehen die Pooler-Verbindung, die Passwort-Falle und die Beweislage.
-Offen beim User: „Confirm email" im Supabase-Dashboard ausschalten (https://supabase.com/dashboard/project/rlakdlswmtvukvzzotry/auth/providers) — blockiert die Abnahme, nicht das Deployment.
+Stopped at: **Die App läuft.** Live und öffentlich unter https://tastebook-hnl-abs.vercel.app, Registrierung, Tastebook und Restaurant-Anlage vom User durchgespielt und bestätigt. Ein Restaurant („Test") liegt in der DB.
+Resume: Rest der Abnahme (01-11) — Bild-Upload, Admin-Freigabe eines zweiten Nutzers, archivierter Direktlink im privaten Fenster, Fremdordner-Upload. Danach Phase 1 abschließen und Phase 2 (halbe Sterne) planen.
+Erste Handlung nach dem Kontextwechsel: `.planning/STATE.md` und `.planning/phases/01-fundament-go-live/01-06-SUMMARY.md` lesen — dort stehen die Pooler-Verbindung, die Passwort-Falle und die Beweislage. Für Vercel: `01-10-SUMMARY.md`.
+
+**Zugriff auf die Live-DB ohne lokales psql:** Der lokale Supabase-Container dient als Client —
+`docker exec -e PGPASSWORD="$PW" -i supabase_db_tastebook psql -h aws-0-eu-central-1.pooler.supabase.com -p 5432 -U postgres.rlakdlswmtvukvzzotry -d postgres`.
+Passwort literal aus `.env.local` parsen, niemals `source` (das `$` im Passwort).
