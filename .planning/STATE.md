@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2026-08-07)
 ## Current Position
 
 Phase: 1 of 6 (Fundament & Go-Live)
-Plan: **10 von 11 abgeschlossen** (01-01 … 01-09 + 01-06). Offen: 01-10 (Vercel) und 01-11 (Deployment + Abnahme)
-Status: Bereit für 01-10 — Vercel-CLI ist autorisiert, kein externer Blocker mehr offen
-Last activity: 2026-08-09 — Vercel-Login gegen den bestehenden Account, 24 Commits nach origin/main gepusht, Infrastruktur-Auflage korrigiert
+Plan: **10 von 11 abgeschlossen** (01-01 … 01-10). Offen: 01-11 (End-to-End-Abnahme im Browser)
+Status: **App ist live und öffentlich** unter https://tastebook-hnl-abs.vercel.app — es fehlt nur noch die manuelle Abnahme
+Last activity: 2026-08-09 — Vercel verlinkt, 6 Env-Vars gesetzt und gegengeprüft, Deployment-Protection abgeschaltet, Production-Deploy READY, Smoke-Test bestanden
 
 Progress: [█████████░] 91% (Phase 1)
 
@@ -73,16 +73,17 @@ npm run typecheck / lint / build        -> alle Exit 0
 
 **Ab jetzt nur noch additive Migrationen.** Keine Schema-Änderungen über den Dashboard-SQL-Editor.
 
-## Nächste Schritte (01-10, 01-11)
+## Nächste Schritte (nur noch 01-11)
 
-1. ~~`vercel login`~~ — erledigt 2026-08-09, Account `hnkelbs-9595`, Scope `hnl-abs`
-2. `vercel link --project tastebook --yes --scope hnl-abs` — **verlinken, nicht anlegen**; das Projekt existiert bereits
-3. Env-Vars für **alle drei** Umgebungen setzen — 6 Aufrufe (`production`, `preview`, `development`) für `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nur Production zu setzen bricht jeden Vorschau-Branch.
-4. `vercel deploy --prod --yes`
-5. Bundle-Check: `grep -ro "supabase\.co" .next/static | sort -u` → nur die neue Projekt-Ref, kein `sb_secret`
-6. End-to-End-Abnahme nach `01-RESEARCH.md` §12 (10 Schritte), inkl. `npm run smoke` für die gleichzeitigen Registrierungen
+Erledigt am 2026-08-09: `vercel login`, `vercel link`, 6 Env-Vars, Typ-Gegenprobe,
+Build-Gate, Bundle-Check, Production-Deploy, Deployment-Protection aus, `npm run smoke`.
 
-**Vor der Abnahme prüfen:** Hat der User im Dashboard „Confirm email" wirklich ausgeschaltet und die JWT-Schlüssel migriert? Ohne ersteres scheitert Erfolgskriterium 1.
+Offen — die manuelle Abnahme nach `01-RESEARCH.md` §12 auf https://tastebook-hnl-abs.vercel.app:
+
+1. **Vorher:** „Confirm email" im Supabase-Dashboard ausschalten (sonst scheitert Schritt 2)
+2. Registrieren → Admin-Freigabe → Tastebook anlegen → Restaurant anlegen → Bild hochladen → öffentliche Tastebook-Seite
+3. Archiviertes Restaurant über den Direktlink im **privaten Fenster** aufrufen → muss 404 liefern, für den Besitzer weiterhin sichtbar
+4. Upload in einen **fremden** Bildordner → muss abgewiesen werden
 
 ## Laufzeitumgebung
 
@@ -134,7 +135,9 @@ None yet.
 
 **Offen:**
 
-- **Phase 1, offen:** Env-Vars im Vercel-Projekt setzen (6 Aufrufe: 2 Keys × production/preview/development). Bis dahin scheitert jeder Deploy im Prerender von `/_not-found`. Kein externer Blocker — Task 3 von Plan 01-10.
+- **Extern, Phase 1, ungeprüft:** Ob „Confirm email" im Supabase-Dashboard ausgeschaltet ist, ist weiterhin **nicht verifiziert**. Der Smoke-Test beweist nur, dass die Registrierung selbst durchläuft — nicht, dass der Kollege eine Bestätigungsmail bekäme. Vor der Abnahme prüfen: https://supabase.com/dashboard/project/rlakdlswmtvukvzzotry/auth/providers
+- **Phase 1, offen:** Manuelle End-to-End-Abnahme (01-11) — Registrierung, Admin-Freigabe, Tastebook, Restaurant, Bild-Upload, archivierter Direktlink im privaten Fenster, Fremdordner-Upload. Nicht sinnvoll automatisierbar.
+- **Hygiene:** Zwei Testkonten aus dem Smoke-Lauf vom 2026-08-09 liegen in der Auth-Tabelle (`smoke-1786287935085-a@example.invalid`, `-b@…`). Können im Dashboard gelöscht werden.
 - **Extern, Phase 1, ungeprüft:** Ob der User im Supabase-Dashboard „Confirm email" ausgeschaltet und die JWT-Schlüssel migriert hat, ist **nicht verifiziert**. Ohne ersteres bekommt der Kollege nie eine Bestätigungsmail (Supabase liefert nur an Teammitglieder, 2 Mails/Stunde) und Erfolgskriterium 1 scheitert. Vor der Abnahme prüfen.
 - **Extern, Phase 4:** Die PowerPoint-Datei des Kollegen liegt noch nicht vor. Nur die Extraktionsstufe ist blockiert; Vorlage/Validierung/Ladeprogramm sind vorab baubar.
 - **Phase 4, offen:** DATA-07 verlangt automatisches Anlegen von Küchen/Stilen/Tags, die Recherche rät davon ab (Taxonomie-Verschmutzung). Bei der Planung zu klären.

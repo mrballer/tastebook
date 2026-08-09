@@ -38,17 +38,17 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 11 Plaene in 8 Wellen
 
 Plans:
-- [ ] 01-01-PLAN.md - Werkzeugkette, Abhaengigkeiten und Repo-Setup (Docker-Gate, Supabase-CLI, npm-Skripte, .env.example, README)
-- [ ] 01-02-PLAN.md - Verifikations- und Smoke-Skripte (scripts/verify-schema.sql, scripts/smoke-concurrent-signup.mts)
-- [ ] 01-03-PLAN.md - Baseline-Migration (One-Shot-Schema) inkl. lokaler Generalprobe
-- [ ] 01-04-PLAN.md - pgTAP-Fundament: Helfer, Schema-, Slug- und Hygiene-Beweise
-- [ ] 01-05-PLAN.md - pgTAP: Admin-Rekursion, Archiv-Sichtbarkeit, Storage-Pfadbindung
-- [ ] 01-06-PLAN.md - Supabase-Projekt anlegen und One-Shot-Push mit positiver Verifikation
-- [ ] 01-07-PLAN.md - Typgenerierung, Env-Modul und Client-Verdrahtung
-- [ ] 01-08-PLAN.md - Null-sichere Bewertungen und any-Bereinigung
-- [ ] 01-09-PLAN.md - Slug-Modul, Signup-Pfad und Admin-RPC
-- [ ] 01-10-PLAN.md - Build-Gate, Typ-Gegenprobe und Vercel-Projekt
-- [ ] 01-11-PLAN.md - Deployment und End-to-End-Abnahme
+- [x] 01-01-PLAN.md - Werkzeugkette, Abhaengigkeiten und Repo-Setup (Docker-Gate, Supabase-CLI, npm-Skripte, .env.example, README)
+- [x] 01-02-PLAN.md - Verifikations- und Smoke-Skripte (scripts/verify-schema.sql, scripts/smoke-concurrent-signup.mts)
+- [x] 01-03-PLAN.md - Baseline-Migration (One-Shot-Schema) inkl. lokaler Generalprobe
+- [x] 01-04-PLAN.md - pgTAP-Fundament: Helfer, Schema-, Slug- und Hygiene-Beweise
+- [x] 01-05-PLAN.md - pgTAP: Admin-Rekursion, Archiv-Sichtbarkeit, Storage-Pfadbindung
+- [x] 01-06-PLAN.md - Supabase-Projekt anlegen und One-Shot-Push mit positiver Verifikation
+- [x] 01-07-PLAN.md - Typgenerierung, Env-Modul und Client-Verdrahtung
+- [x] 01-08-PLAN.md - Null-sichere Bewertungen und any-Bereinigung
+- [x] 01-09-PLAN.md - Slug-Modul, Signup-Pfad und Admin-RPC
+- [x] 01-10-PLAN.md - Build-Gate, Typ-Gegenprobe und Vercel-Projekt
+- [ ] 01-11-PLAN.md - Deployment und End-to-End-Abnahme *(Deployment live, manuelle Abnahme offen)*
 **Blocked by (extern)**: Der User muss ein neues Supabase-Konto/Projekt und ein neues Vercel-Konto/Projekt anlegen. Ohne beides kann die Phase geplant, aber nicht abgeschlossen werden.
 **Notes**:
 - Zwei stille Blocker liegen hier und müssen vor dem ersten echten `db push` erledigt sein: (a) neue Supabase-Projekte vergeben keine `anon`-Keys mehr, nur noch `sb_publishable_…` — drei Dateien (`src/lib/supabase/client.ts`, `server.ts`, `middleware.ts`) lesen aber `NEXT_PUBLIC_SUPABASE_ANON_KEY` mit Non-Null-Assertion und werfen gegen das frische Projekt; (b) `supabase/migrations/001_initial_schema.sql` fehlt das vorgeschriebene 14-stellige `YYYYMMDDHHMMSS_`-Präfix — `db push` überspringt die Datei stillschweigend, meldet Erfolg und deployt gegen eine leere Datenbank.
@@ -165,7 +165,7 @@ Phasen laufen in numerischer Reihenfolge: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Go-Live | 0/11 | Not started | - |
+| 1. Fundament & Go-Live | 10/11 | In progress — live unter https://tastebook-hnl-abs.vercel.app, manuelle Abnahme offen | - |
 | 2. Halbe Sterne & Restaurant-Erfassung | 0/TBD | Not started | - |
 | 3. Browsen bei 400+ Restaurants | 0/TBD | Not started | - |
 | 4. Datenimport der 400+ Restaurants | 0/TBD | Not started | - |
